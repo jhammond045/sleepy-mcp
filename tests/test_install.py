@@ -611,13 +611,13 @@ class Install(unittest.TestCase):
 
     # --- the cat ---
 
-    def term(self, *args, env=None, unset=(), act=None, size=None):
+    def term(self, *args, env=None, unset=(), act=None, size=None, drain=0.2):
         """The installer as `curl ... | sh` in a terminal: the script on stdin, stdout and stderr on
         a pseudo-terminal that is also /dev/tty, TERM=xterm unless env says otherwise."""
         env = dict(self.env, **dict({"TERM": "xterm"}, **(env or {})))
         for k in unset:
             env.pop(k, None)
-        return run_term([SH, "-s", "--"] + list(args), env, cwd=str(self.root), stdin=str(INSTALL), act=act,
+        return run_term([SH, "-s", "--"] + list(args), env, cwd=str(self.root), stdin=str(INSTALL), act=act, drain=drain,
                         size=size)
 
     def test_the_cat_moves_on_a_terminal_and_the_rest_is_unchanged(self):
@@ -669,7 +669,7 @@ class Install(unittest.TestCase):
                 os.write(master, b"\x03")
                 return True
             return False
-        r = self.term("--no-setup", act=ctrl_c)
+        r = self.term("--no-setup", act=ctrl_c, drain=2.0)
         self.assertIn(r.status, (130, -signal.SIGINT), r.out)
         self.assertGreater(r.out.rfind(SHOW), r.out.rfind(HIDE), "cursor shown again")
         self.assertNotIn(b"Downloading", r.out)

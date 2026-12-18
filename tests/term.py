@@ -55,14 +55,16 @@ class Run:
         return None
 
 
-def run_term(argv, env, cwd=None, stdin="tty", size=None, ctty=True, act=None, timeout=60):
+def run_term(argv, env, cwd=None, stdin="tty", size=None, ctty=True, act=None, timeout=60, drain=0.2):
     """argv with stdout and stderr on a new pseudo-terminal (stdin too, unless stdin is "null" or a
     file to read, as `curl ... | sh` gives the script on stdin), in a
     session of its own, with the terminal as its controlling terminal unless ctty=False. Output
     processing is off, so the recorded bytes are exactly what the program wrote. act(out, master,
     proc) runs after every read and may type (os.write(master, ...)) or signal; it returns True
     once it is done. Returns a Run: exit status (negative: killed by that signal), timed chunks,
-    the terminal's local mode flags before and after, and the bytes typed but never read."""
+    the terminal's local mode flags before and after, and the bytes typed but never read. After the
+    program exits, output is read until the terminal has been quiet for `drain` seconds (a subshell
+    can still be restoring the cursor)."""
     master, slave = os.openpty()
     try:
         attrs = termios.tcgetattr(slave)
@@ -103,7 +105,7 @@ def run_term(argv, env, cwd=None, stdin="tty", size=None, ctty=True, act=None, t
                 continue
             if proc.poll() is not None:
                 quiet_since = quiet_since or time.monotonic()
-                if time.monotonic() - quiet_since > 0.2:
+                if time.monotonic() - quiet_since > drain:
                     break
         else:
             proc.kill()
