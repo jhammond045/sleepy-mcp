@@ -14,7 +14,7 @@ After the release is published (see [docs/RELEASING.md](../../docs/RELEASING.md)
 version and the four checksums from that release's `SHA256SUMS`:
 
 ```sh
-version=0.3.0   # without the v
+version=0.3.1   # without the v
 curl -fsSLO "https://github.com/jhammond045/sleepy-mcp/releases/download/v$version/SHA256SUMS"
 sum() { awk -v f="sleepy-mcp-$1" '$2 == f { print $1 }' SHA256SUMS; }
 sed -e "s/@VERSION@/$version/g" \

@@ -47,7 +47,7 @@ TARGETS = {
     ("Darwin", "x86_64"): "x86_64-apple-darwin",
 }
 ALL = sorted(set(TARGETS.values())) + ["x86_64-pc-windows-msvc"]
-LATEST, OLD = "0.3.0", "0.2.0"
+LATEST, OLD = "0.3.1", "0.2.0"
 NAME = "sleepy-mcp-x86_64-unknown-linux-musl"  # the binary for the default fake Linux x86-64
 SIGNER = "https://github.com/jhammond045/sleepy-mcp/.github/workflows/release.yml"
 ANY_TAG = r"^https://github\.com/jhammond045/sleepy-mcp/\.github/workflows/release\.yml@refs/tags/v[0-9]"

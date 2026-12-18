@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 # Printed by --help below the cat (a constant, not the module docstring, which python -OO drops).
 HELP = """sleepy-mcp [options] -- COMMAND [ARGS...]
 sleepy-mcp [--config FILE] [serve] NAME

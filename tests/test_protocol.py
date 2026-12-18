@@ -475,7 +475,7 @@ class Cases(unittest.TestCase):
         def command(*args):
             return subprocess.run(LAUNCH + ["--client-init", str(profile), "--config", str(cfg), *args],
                                   check=True, capture_output=True, env=env, timeout=4).stdout
-        self.assertIn(b"0.3.0", command("--version"))
+        self.assertIn(b"0.3.1", command("--version"))
         for sub in ("warm", "doctor"):
             self.assertIn(b"cache=saved", command(sub))
         self.assertTrue(json.loads(command("list", "--json"))[0]["cached"])
