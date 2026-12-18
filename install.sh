@@ -381,8 +381,13 @@ main() {
 		esac
 		shift
 	done
-	# Ctrl-C while the cat moves stops the installer too.
-	print_banner || exit
+	# Ctrl-C while the cat moves stops the installer too. This shell waits for the banner (a no-op
+	# INT handler, not the default action) so the cursor is back before the prompt returns.
+	trap : INT
+	banner=0
+	print_banner || banner=$?
+	trap - INT
+	[ "$banner" = 0 ] || exit "$banner"
 	dir=$(install_dir) || exit 1
 	if [ "$remove" = 1 ]; then
 		uninstall "$dir"
