@@ -522,7 +522,7 @@ SLEEPY_MCP_VERIFY=require sh install.sh</code></pre>
             <dd>On first run, the launcher checks the checksum and copies the binary from your <code>@jhammond045/sleepy-mcp-*</code> platform package to <code>~/.local/bin/sleepy-mcp</code>. It’s the same file <code>install.sh</code> installs. There are no install scripts. Setup points clients at that native copy. Never put <code>npx sleepy-mcp</code> in client configs. That would start Node for every proxy in every session.</dd>
             <dd>Update with <code>npx sleepy-mcp@latest --version</code>. To remove it, run <code>sleepy-mcp unwrap --all</code>, delete the native copy and run <code>npm uninstall -g sleepy-mcp</code> if you installed it globally.</dd>
             <dt>Homebrew</dt><dd><code>brew install jhammond045/tap/sleepy-mcp</code>. Homebrew checks the formula's SHA-256 but not the signature.</dd>
-            <dt>Build from source with Rust 1.85+</dt><dd>Clone the <a href="https://github.com/jhammond045/sleepy-mcp">repository</a> and run <code>cargo install --locked --path .</code> in it.</dd>
+            <dt>Build from source with Rust 1.85+</dt><dd><code>cargo install --locked sleepy-mcp</code></dd>
             <dt>Prebuilt binaries</dt><dd>Download a Linux or macOS binary and its <code>.sigstore.json</code> bundle along with <code>SHA256SUMS</code> from <a href="https://github.com/jhammond045/sleepy-mcp/releases">GitHub Releases</a>.</dd>
             <dt>Python 3.8+ fallback</dt><dd>Save <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/python/sleepy_mcp.py">the single-file script</a> and use <code>python3 sleepy_mcp.py</code> in place of <code>sleepy-mcp</code>. It uses only the standard library and takes more time and memory.</dd>
           </dl>

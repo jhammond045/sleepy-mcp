@@ -6,7 +6,7 @@ All notable changes to sleepy-mcp. Versions follow [Semantic Versioning](https:/
 
 ### Added
 
-- The npm packages (`sleepy-mcp` and `@jhammond045/sleepy-mcp-<os>-<cpu>`) are first published with 0.3.1, with npm provenance. `npx sleepy-mcp setup` and `npm install -g sleepy-mcp` work.
+- The npm packages (`sleepy-mcp` and `@jhammond045/sleepy-mcp-<os>-<cpu>`) are first published with 0.3.1, with npm provenance. `npx sleepy-mcp setup` and `npm install -g sleepy-mcp` work. The crate is on crates.io too (`cargo install --locked sleepy-mcp`), and Homebrew users can run `brew install jhammond045/tap/sleepy-mcp`.
 
 ### Fixed
 

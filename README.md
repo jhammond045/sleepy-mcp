@@ -117,7 +117,7 @@ Homebrew checks the SHA-256 in the formula but not the signature. Run `sleepy-mc
 **Cargo**
 
 ```sh
-cargo install --locked --git https://github.com/jhammond045/sleepy-mcp   # build from source with Rust 1.85+
+cargo install --locked sleepy-mcp   # build from crates.io with Rust 1.85+
 ```
 
 **Python** needs only the Python 3.8+ standard library. Run `python3 python/sleepy_mcp.py` wherever this README says `sleepy-mcp`.
