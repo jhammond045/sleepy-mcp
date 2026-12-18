@@ -59,7 +59,7 @@ This implements the npm proposal above, with one change: the Node launcher does 
 
 **Packages.** [npm/build.js](../npm/build.js) turns a release's files into six packages:
 * `sleepy-mcp`: the `sleepy-mcp` bin, a Node launcher ([npm/bin/sleepy-mcp.js](../npm/bin/sleepy-mcp.js)), and `lib/release.json`, which holds each platform's package, file and SHA-256. It has `optionalDependencies` on the five platform packages at exactly its own version.
-* `@sleepy-mcp/linux-x64`, `linux-arm64`, `darwin-arm64`, `darwin-x64`, `win32-x64`: one release executable each, with `os` and `cpu` set so npm installs only the one for the computer. They have no `libc` field: the Linux builds are static and run on glibc and musl.
+* `@jhammond045/sleepy-mcp-linux-x64`, `sleepy-mcp-linux-arm64`, `sleepy-mcp-darwin-arm64`, `sleepy-mcp-darwin-x64`, `sleepy-mcp-win32-x64`: one release executable each, with `os` and `cpu` set so npm installs only the one for the computer. They have no `libc` field: the Linux builds are static and run on glibc and musl.
 
 No package has install scripts, so `--ignore-scripts`, pnpm and Yarn installs work. The build refuses a release in which any executable lacks exactly one valid `SHA256SUMS` entry, does not match it, or is not an executable for its target (ELF, Mach-O or PE header, and the CPU). It writes nothing in that case. The same release always builds byte-identical tarballs.
 

@@ -1,5 +1,5 @@
 # Publishes a GitHub release to npm: `sleepy-mcp` (a Node launcher, npm/bin/sleepy-mcp.js) and five
-# platform packages, @sleepy-mcp/<os>-<cpu>, each holding one of the release's executables. Each job
+# platform packages, @jhammond045/sleepy-mcp-<os>-<cpu>, each holding one of the release's executables. Each job
 # first checks the release the way docs/RELEASING.md does (npm/fetch-release.sh): SHA256SUMS, and
 # every file's attestation from the release workflow at exactly this tag. The SHA-256 values are
 # then baked into `sleepy-mcp`, and the launcher checks the executable against them before it
@@ -69,13 +69,13 @@ jobs:
         run: |
           set -euo pipefail
           s="$RUNNER_TEMP/smoke"
-          mkdir -p "$s/home" "$s/node_modules/sleepy-mcp" "$s/node_modules/@sleepy-mcp/linux-x64"
+          mkdir -p "$s/home" "$s/node_modules/sleepy-mcp" "$s/node_modules/@jhammond045/sleepy-mcp-linux-x64"
           tarball() {
             node -e 'console.log(require(process.argv[1]).find((p) => p.name === process.argv[2]).tarball)' \
               "$RUNNER_TEMP/npm/packages.json" "$1"
           }
           tar -xzf "$(tarball sleepy-mcp)" -C "$s/node_modules/sleepy-mcp" --strip-components=1
-          tar -xzf "$(tarball @sleepy-mcp/linux-x64)" -C "$s/node_modules/@sleepy-mcp/linux-x64" --strip-components=1
+          tar -xzf "$(tarball @jhammond045/sleepy-mcp-linux-x64)" -C "$s/node_modules/@jhammond045/sleepy-mcp-linux-x64" --strip-components=1
           got="$(HOME="$s/home" node "$s/node_modules/sleepy-mcp/bin/sleepy-mcp.js" --version)"
           echo "$got"
           test "$got" = "sleepy-mcp ${TAG#v}"

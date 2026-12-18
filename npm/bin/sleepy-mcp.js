@@ -2,7 +2,7 @@
 // sleepy-mcp from npm. https://github.com/jhammond045/sleepy-mcp
 //
 // This file is a launcher, not sleepy-mcp itself. sleepy-mcp is a native executable, and this
-// package gets the one for this computer from an optional dependency (@sleepy-mcp/<os>-<cpu>).
+// package gets the one for this computer from an optional dependency (@jhammond045/sleepy-mcp-<os>-<cpu>).
 // On every run it:
 //   1. makes sure ~/.local/bin/sleepy-mcp (SLEEPY_MCP_INSTALL_DIR), the file install.sh installs,
 //      is this release's executable (a newer sleepy-mcp, or this version built elsewhere, is kept).

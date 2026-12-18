@@ -95,7 +95,7 @@ Verification needs network access to Sigstore and works without a GitHub login. 
 
 Only the npm command needs Node 18+. Close other agent sessions before setup. Run `npx sleepy-mcp setup`, or run `npm install -g sleepy-mcp` followed by `sleepy-mcp setup`.
 
-The first run checks the checksum and copies the native executable from the matching `@sleepy-mcp/*` platform package to `~/.local/bin/sleepy-mcp`. It’s the same binary the shell installer uses. There are no install scripts. Setup points clients at that copy so the proxy starts without Node. **Never put `npx sleepy-mcp` in client configs.** It would launch Node for every entry in every session.
+The first run checks the checksum and copies the native executable from the matching `@jhammond045/sleepy-mcp-*` platform package to `~/.local/bin/sleepy-mcp`. It’s the same binary the shell installer uses. There are no install scripts. Setup points clients at that copy so the proxy starts without Node. **Never put `npx sleepy-mcp` in client configs.** It would launch Node for every entry in every session.
 
 Update with `npx sleepy-mcp@latest --version`. To remove it, run `sleepy-mcp unwrap --all`, delete `~/.local/bin/sleepy-mcp`, then run `npm uninstall -g sleepy-mcp` if you installed it globally. See the [npm guide](npm/README.md).
 

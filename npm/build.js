@@ -12,7 +12,7 @@
 //   sleepy-mcp/              the `sleepy-mcp` bin (bin/sleepy-mcp.js, the launcher) and
 //                            lib/release.json: each platform's package, file and SHA-256, the
 //                            values the launcher checks before it installs or runs anything;
-//   sleepy-mcp-<os>-<cpu>/   @sleepy-mcp/<os>-<cpu>: one executable, with `os` and `cpu` set so
+//   sleepy-mcp-<os>-<cpu>/   @jhammond045/sleepy-mcp-<os>-<cpu>: one executable, with `os` and `cpu` set so
 //                            npm installs only the one for the computer;
 // and packages.json, the packages in publish order (the platform packages first, then sleepy-mcp,
 // which depends on them at this exact version). With --pack, `npm pack` packs each one into
@@ -28,7 +28,7 @@ const fs = require('fs');
 const path = require('path');
 
 const HERE = __dirname;
-const SCOPE = '@sleepy-mcp';
+const SCOPE = '@jhammond045';
 const PLATFORMS = [
   { key: 'linux-x64', os: 'linux', cpu: 'x64', target: 'x86_64-unknown-linux-musl',
     label: 'Linux x64 (static, any libc)', kind: 'elf', machine: 0x3e },
@@ -143,7 +143,7 @@ function write(file, data, mode) {
 }
 
 function packageName(p) {
-  return SCOPE + '/' + p.key;
+  return SCOPE + '/sleepy-mcp-' + p.key;
 }
 
 function platformReadme(name, p, version) {

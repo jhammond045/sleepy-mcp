@@ -32,7 +32,7 @@ Your MCP client configs name that copy, never `npx` or this package: Node is not
 
 When you run the `sleepy-mcp` command from npm, a short Node launcher checks and runs the copy. Where Node supports it (22.15 or newer, 23.11 or newer; not on Windows), sleepy-mcp replaces the launcher's process, so no Node process stays behind. Otherwise Node waits for it, forwards signals and exits with its status. (`npx` itself also stays until the command ends.)
 
-The executable comes from one of the optional dependencies `@sleepy-mcp/linux-x64`, `linux-arm64`, `darwin-arm64`, `darwin-x64` or `win32-x64`. npm installs only the one for your computer. Each holds the release executable from the [GitHub release](https://github.com/jhammond045/sleepy-mcp/releases) of the same version. The Linux builds are static, so they run with glibc or musl.
+The executable comes from one of the optional dependencies `@jhammond045/sleepy-mcp-linux-x64`, `sleepy-mcp-linux-arm64`, `sleepy-mcp-darwin-arm64`, `sleepy-mcp-darwin-x64` or `sleepy-mcp-win32-x64`. npm installs only the one for your computer. Each holds the release executable from the [GitHub release](https://github.com/jhammond045/sleepy-mcp/releases) of the same version. The Linux builds are static, so they run with glibc or musl.
 
 ## Checks
 

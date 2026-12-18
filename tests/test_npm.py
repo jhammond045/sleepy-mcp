@@ -37,7 +37,12 @@ BUILD = NPM_DIR / "build.js"
 PUBLISH = NPM_DIR / "publish.js"
 FAKE_SERVER = HERE / "fake_server.py"
 WAIT = 120
-SCOPE = "@sleepy-mcp"
+SCOPE = "@jhammond045"
+
+
+def unscoped(key):
+    """The platform package name without its scope, e.g. sleepy-mcp-linux-x64."""
+    return "sleepy-mcp-" + key
 OLD, NEW, BAD = "90.0.0", "90.1.0", "90.2.0"  # the stand-in releases (BAD: altered platform package)
 
 TARGETS = {
@@ -418,7 +423,7 @@ class Build(Base):
         self.assertEqual(p.returncode, 0, p.stderr)
         packages = json.loads((out / "packages.json").read_text())
         self.assertEqual([x["name"] for x in packages],
-                         ["%s/%s" % (SCOPE, k) for k in TARGETS] + ["sleepy-mcp"], "publish order")
+                         ["%s/%s" % (SCOPE, unscoped(k)) for k in TARGETS] + ["sleepy-mcp"], "publish order")
         release = json.loads((out / "sleepy-mcp" / "lib" / "release.json").read_text())
         self.assertEqual(release["version"], "1.2.3")
         sums = dict(reversed(line.split("  ")) for line in (rel / "SHA256SUMS").read_text().splitlines())
@@ -444,13 +449,13 @@ class Build(Base):
                                                    "package/package.json"])
                 self.assertEqual(m["bin"], {"sleepy-mcp": "bin/sleepy-mcp.js"})
                 self.assertEqual(m["optionalDependencies"],
-                                 {"%s/%s" % (SCOPE, k): "1.2.3" for k in TARGETS})
+                                 {"%s/%s" % (SCOPE, unscoped(k)): "1.2.3" for k in TARGETS})
                 self.assertNotIn("dependencies", m)
                 self.assertEqual(files["package/README.md"], (NPM_DIR / "README.md").read_bytes())
                 self.assertEqual(files["package/bin/sleepy-mcp.js"], (NPM_DIR / "bin" / "sleepy-mcp.js").read_bytes())
                 self.assertEqual(members["package/bin/sleepy-mcp.js"].mode & 0o777, 0o755)
                 continue
-            key = x["name"].split("/")[1]
+            key = x["name"].split("/")[1][len("sleepy-mcp-"):]
             exe = "bin/sleepy-mcp" + (".exe" if key.startswith("win32") else "")
             self.assertEqual(sorted(members), sorted("package/" + f for f in ["LICENSE", "README.md", exe, "package.json"]))
             self.assertEqual((m["os"], m["cpu"]), ([PLATFORM_OS_CPU[key][0]], [PLATFORM_OS_CPU[key][1]]))
@@ -599,7 +604,7 @@ class Publish(Base):
         p = self.publish(registry, "--dry-run")
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual([os.path.basename(x) for x in self.published_lines(p.stderr)],
-                         ["sleepy-mcp-" + k for k in TARGETS] + ["sleepy-mcp"])
+                         ["jhammond045-sleepy-mcp-" + k for k in TARGETS] + ["sleepy-mcp"])
         self.assertIn("dry run complete: nothing was published", p.stderr)
         self.assertNotIn("PUT", [m for m, _ in registry.requests])
 
@@ -618,7 +623,7 @@ class Publish(Base):
             self.assertIn("%s@1.2.3 is already published, same tarball: skipped" % x["name"], p.stderr)
         self.assertIn("%s@1.2.3 is already published with the same files: skipped" % self.packages[3]["name"], p.stderr)
         self.assertEqual([os.path.basename(x) for x in self.published_lines(p.stderr)],
-                         ["sleepy-mcp-win32-x64", "sleepy-mcp"])
+                         ["jhammond045-sleepy-mcp-win32-x64", "sleepy-mcp"])
 
     def test_stops_at_a_published_version_with_different_files(self):
         registry = Registry(self.addCleanup)
@@ -744,11 +749,11 @@ class Launcher(Base):
     @unittest.skipUnless(BIN, "needs SLEEPY_MCP_BIN or target/release/sleepy-mcp")
     def test_global_install_copies_the_executable_and_runs_it(self):
         pkg = self.install(self.real_version)
-        self.assertEqual(os.listdir(str(pkg / "node_modules" / SCOPE)), [self.key],
+        self.assertEqual(os.listdir(str(pkg / "node_modules" / SCOPE)), [unscoped(self.key)],
                          "npm installs only this computer's package")
         self.assertEqual(self.registry.fetched_tarballs(), sorted([
             "sleepy-mcp/-/sleepy-mcp-%s.tgz" % self.real_version,
-            "%s/%s/-/%s-%s.tgz" % (SCOPE, self.key, self.key, self.real_version)]))
+            "%s/%s/-/%s-%s.tgz" % (SCOPE, unscoped(self.key), unscoped(self.key), self.real_version)]))
         self.assertFalse(self.dest.exists(), "nothing runs at install time")
         rc, out, err = self.run_bin("--version")
         self.assertEqual((rc, out, err), (0, "sleepy-mcp %s\n" % self.real_version, self.notice(self.real_version)))
@@ -818,7 +823,7 @@ class Launcher(Base):
         before = tree(self.home)
         rc, out, err = self.run_bin("--version")
         self.assertEqual((rc, out), (1, ""))
-        self.assertIn("checksum mismatch for %s/%s@%s bin/sleepy-mcp" % (SCOPE, self.key, BAD), err)
+        self.assertIn("checksum mismatch for %s/%s@%s bin/sleepy-mcp" % (SCOPE, unscoped(self.key), BAD), err)
         self.assertIn("Nothing was installed or run", err)
         self.assertEqual(tree(self.home), before)
         # An older copy stays as it was.
@@ -834,11 +839,11 @@ class Launcher(Base):
         # A good package whose installed file was changed afterwards.
         shutil.rmtree(str(self.dest.parent))
         pkg = self.install(NEW)
-        exe = pkg / "node_modules" / SCOPE / self.key / "bin" / "sleepy-mcp"
+        exe = pkg / "node_modules" / SCOPE / unscoped(self.key) / "bin" / "sleepy-mcp"
         exe.write_bytes(exe.read_bytes() + b"\n# changed\n")
         rc, out, err = self.run_bin("--version")
         self.assertEqual((rc, out), (1, ""))
-        self.assertIn("checksum mismatch for %s/%s@%s" % (SCOPE, self.key, NEW), err)
+        self.assertIn("checksum mismatch for %s/%s@%s" % (SCOPE, unscoped(self.key), NEW), err)
         self.assertFalse(self.dest.exists())
 
     def test_a_missing_platform_package_is_explained(self):
@@ -849,7 +854,7 @@ class Launcher(Base):
         self.bin = self.project / "node_modules" / ".bin" / "sleepy-mcp"
         rc, out, err = self.run_bin("--version")
         self.assertEqual((rc, out), (1, ""))
-        self.assertIn("%s/%s@%s was not installed" % (SCOPE, self.key, NEW), err)
+        self.assertIn("%s/%s@%s was not installed" % (SCOPE, unscoped(self.key), NEW), err)
         self.assertIn("--omit=optional", err)
         self.assertIn("install.sh", err)
         self.assertFalse((self.home / ".local").exists())
