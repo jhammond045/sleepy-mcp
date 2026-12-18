@@ -197,6 +197,13 @@ fn legacy_probe_error(e: &Value) -> bool {
 fn legacy_answer() -> Value {
     json!({"code":-32601,"message":"Method not found"})
 }
+/// Answer to a host's opening versioned probe when the server failed to start before answering
+/// anything: its era is unknown. The legacy code makes a discover-first host send `initialize`,
+/// whose failure it reports with the message. When both fail with other errors, Codex reports only
+/// "discover and legacy initialize both failed". Nothing about the era is recorded.
+fn not_started() -> Value {
+    json!({"code":-32601,"message":"MCP server did not start (initialize reports why)"})
+}
 /// A server's rejection of a legacy handshake because it speaks only 2026-07-28. A generic
 /// version mismatch (including a server offering another legacy version) does not qualify.
 pub fn modern_only(error: &Value, requested: &Value) -> bool {
@@ -1065,7 +1072,21 @@ impl<'a> Sleepy<'a> {
         self.answer(r, body);
     }
 
+    /// A request that a failed start leaves unanswered. `opening`: no handshake or other 2026-era
+    /// traffic yet in this host session, and the server answered nothing.
+    fn unstarted(&mut self, r: Request, why: &str, opening: bool) {
+        if opening && method(&r.msg) == "server/discover" && modern(&r.msg) {
+            return self.answer(r, json!({ "error": not_started() }));
+        }
+        self.fail(r, why);
+    }
+
     fn stop(&mut self, reason: Option<&str>) {
+        let opening = reason.is_some()
+            && self.out.is_some()
+            && self.init.is_none()
+            && !self.modern_seen
+            && !self.answered;
         self.flush();
         self.spawned = None;
         self.lock = None;
@@ -1126,11 +1147,11 @@ impl<'a> Sleepy<'a> {
             }
             for p in pending.into_values() {
                 if matches!(p.kind, Kind::Client | Kind::Init) {
-                    self.fail(p.request, &why);
+                    self.unstarted(p.request, &why, opening);
                 }
             }
             for r in waiting {
-                self.fail(r, &why);
+                self.unstarted(r, &why, opening);
             }
             // A listen still waiting for its first acknowledgement needed this start.
             let (acked, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.listens)

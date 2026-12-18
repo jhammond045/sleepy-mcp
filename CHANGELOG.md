@@ -2,6 +2,12 @@
 
 All notable changes to sleepy-mcp. Versions follow [Semantic Versioning](https://semver.org/); before 1.0, a minor version may change behavior.
 
+## Unreleased
+
+### Fixed
+
+- A server that fails to start on a cold cache (an expired login in a wrapper script, a missing command) is now reported with its message by Codex. The host's opening `server/discover` gets `-32601` (`MCP server did not start (initialize reports why)`), and the `initialize` that follows reports the failure. Before, Codex showed only `handshaking with MCP server failed: discover and legacy initialize both failed`. Claude Code and Antigravity CLI fall back the same way. Nothing about the server's era is recorded.
+
 ## 0.3.0 — 2026-12-18
 
 First public release.

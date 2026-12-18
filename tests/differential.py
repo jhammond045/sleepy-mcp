@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from test_protocol import HERE, LISTEN, PY, Session, cc_meta, fallback_session, pi_session, request
+from test_protocol import HERE, LISTEN, PY, Session, cc_meta, client_init, fallback_session, pi_session, request
 
 binary = os.environ.get("SLEEPY_MCP_BIN")
 if not binary:
@@ -103,6 +103,13 @@ def parity(root, launch):
     return replies, [(e.returncode, e.stdout) for e in edits]
 
 
+def failed_start(root, launch, tail):
+    """A server that exits before answering, on a cold cache: the probe and the handshake."""
+    with Session(root, launch=launch, env={"PEER_MODE": "stderr"}, opts=["--stderr-tail"] if tail else []) as s:
+        return [s.rpc(request("server-discover-probe-1", "server/discover", cc_meta())),
+                s.rpc(request(0, "initialize", client_init("1")))]
+
+
 def freshness(reply):
     result = reply.get("result", {})
     return result.get("ttlMs"), result.get("cacheScope")
@@ -147,6 +154,12 @@ for cold, warm in ((PY, [binary]), ([binary], PY)):
             # And the other launcher serves the same cache the same way.
             again, starts = modern(tmp, cold, env)
             assert starts == 1 and again == cached
+for tail in (False, True):
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = failed_start(tmp, PY, tail), failed_start(tmp, [binary], tail)
+        assert a == b, ("failed start differs", a, b)
+        assert a[0]["error"]["code"] == -32601 and a[1]["error"]["code"] == -32000, a
+        assert ("check your setup" in a[1]["error"]["message"]) == tail, a
 with tempfile.TemporaryDirectory() as tmp:
     a, b = parity(tmp, PY), parity(tmp, [binary])
     for frame, x, y in zip(FRAMES, a[0], b[0]):

@@ -1690,6 +1690,14 @@ def legacy_answer():
     return {"code": -32601, "message": "Method not found"}
 
 
+def not_started():
+    """Answer to a host's opening versioned probe when the server failed to start before answering
+    anything: its era is unknown. The legacy code makes a discover-first host send initialize, whose
+    failure it reports with the message. When both fail with other errors, Codex reports only
+    "discover and legacy initialize both failed". Nothing about the era is recorded."""
+    return {"code": -32601, "message": "MCP server did not start (initialize reports why)"}
+
+
 def modern_profile(meta):
     """The context of a 2026-07-28 request: its whole _meta except a progress token and
     clientInfo.version (hosts update daily). A server may select an account or a view with any other
@@ -2165,7 +2173,16 @@ class Sleepy:
             self.lock.close()
             self.lock = None
 
+    def unstarted(self, m, batch, why, opening):
+        """A request that a failed start leaves unanswered. opening: no handshake or other 2026-era
+        traffic yet in this host session, and the server answered nothing."""
+        if opening and m.get("method") == "server/discover" and modern(m):
+            return self.answer(m, batch, {"error": not_started()})
+        self.fail(m, batch, why)
+
     def stop(self, reason=None):
+        opening = bool(reason) and not self.standalone and self.init is None and not self.modern_seen \
+            and not self.answered
         self.flush()
         self.spawned = None
         self.unlock()
@@ -2203,9 +2220,9 @@ class Sleepy:
                 self.failure = why
             for m, batch, _, kind, *_ in self.pending.values():
                 if kind in ("init", "client"):
-                    self.fail(m, batch, why)
+                    self.unstarted(m, batch, why, opening)
             for m, batch in self.waiting:
-                self.fail(m, batch, why)
+                self.unstarted(m, batch, why, opening)
             # A listen still waiting for its first acknowledgement needed this start.
             for entry in [e for e in self.listens if e["acked"] is None]:
                 self.held -= entry["size"]

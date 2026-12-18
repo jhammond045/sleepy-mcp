@@ -952,6 +952,50 @@ class Cases(unittest.TestCase):
             self.assertIn("error", s.call("initialize", client_init("1")))
         self.assertIn("result", self.modern_session(env=upgraded))
 
+    def test_failed_start_steers_opening_probe(self):
+        """A server that exits before answering (an expired login, say) on a cold cache. The host's
+        opening probe gets the legacy code, so Codex, Claude Code and agy send initialize and report
+        its failure with the message. Codex reports only "discover and legacy initialize both failed"
+        when both fail otherwise. Nothing about the era is remembered."""
+        failing = {"PEER_MODE": "stderr"}  # the same identity as the working server below
+        for probe in (codex_meta(), cc_meta(), probe_meta("1")):
+            with self.session(env=failing, opts=["--stderr-tail"]) as s:
+                err = s.call("server/discover", probe)["error"]
+                self.assertEqual(err, {"code": -32601, "message": "MCP server did not start (initialize reports why)"})
+                err = s.call("initialize", client_init("1"))["error"]
+                self.assertEqual(err["code"], -32000)
+                self.assertIn("check your setup", err["message"])
+        self.assertEqual(len(self.pids()), 6)  # each session tried to start it twice
+        with self.session(env=failing) as s:  # without --stderr-tail: fixed text
+            self.assertEqual(s.call("server/discover", codex_meta())["error"]["code"], -32601)
+            err = s.call("initialize", client_init("1"))["error"]
+            self.assertTrue(err["message"].startswith("MCP server exited before answering ("), err)
+        self.assertEqual(list((self.root / "cache").glob("*.json")), [])
+        # No legacy marker was left: once the server works, the probe reaches it and it answers.
+        self.assertIn("supportedVersions", self.modern_session()["result"])
+
+    def test_failed_start_without_command_steers_opening_probe(self):
+        missing = [str(self.root / "no-such-server")]
+        with self.session(command=missing) as s:
+            self.assertEqual(s.call("server/discover", codex_meta())["error"]["code"], -32601)
+            err = s.call("initialize", client_init("1"))["error"]
+            self.assertEqual(err["code"], -32000)
+            self.assertIn("MCP server ", err["message"])
+
+    def test_failed_start_after_modern_traffic_keeps_error(self):
+        """Once the host is in the 2026 era (here from a warm cache), a probe the failed start leaves
+        unanswered gets the failure itself, never the legacy code."""
+        self.modern_session()
+        failing = {"PEER_MODE": "stderr"}
+        with self.session(env=failing) as s:
+            self.assertIn("result", s.call("server/discover", probe_meta("1")))  # served from the cache
+            self.assertIn("tools", s.call("tools/list", probe_meta("1"))["result"])
+            other = probe_meta("2")  # a context with nothing cached: forwarded, and the start fails
+            other["_meta"]["io.modelcontextprotocol/clientInfo"]["name"] = "other-host"
+            err = s.call("server/discover", other)["error"]
+            self.assertEqual(err["code"], -32000)
+            self.assertTrue(err["message"].startswith("MCP server "), err)
+
     def test_unanswered_probe_does_not_restart(self):
         for _ in range(2):
             with self.session("ignore_discover") as s:
