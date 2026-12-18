@@ -200,7 +200,8 @@ def admin_home(root, checks=False):
         % (sys.executable, FAKE))
     put(".gemini/settings.json", {"theme": "dark", "mcpServers": {"gem": server("starts")}})
     put(".config/zed/settings.json", "// comments\n{}\n")
-    put(".config/Code/User/mcp.json", {"servers": {"vs": dict(server("starts"), type="stdio")}})
+    put(("Library/Application Support" if sys.platform == "darwin" else ".config") + "/Code/User/mcp.json",
+        {"servers": {"vs": dict(server("starts"), type="stdio")}})
     cursor = put(".cursor/mcp.json", {"mcpServers": {"cur": server("starts")}})
     os.link(str(cursor), str(root / "second-name.json"))
     put(".continue/config.yaml", "name: x\n")

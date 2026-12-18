@@ -414,11 +414,13 @@ class Setup(Base):
         self.assertFalse((self.root / "ps-calls").exists())
 
     def test_running_clients_are_named_and_never_signalled(self):
-        sleep = shutil.which("sleep")
+        # A process whose command line starts with ".../gemini". Not a link to `sleep`: coreutils that
+        # dispatch on argv[0] (uutils, as on newer Ubuntu) refuse an unknown name and exit at once.
         realbin = self.root / "realbin"
         realbin.mkdir()
-        (realbin / "gemini").symlink_to(sleep)
-        child = subprocess.Popen([str(realbin / "gemini"), "120"], start_new_session=True)
+        (realbin / "gemini").symlink_to(sys.executable)
+        child = subprocess.Popen([str(realbin / "gemini"), "-c", "import time; time.sleep(120)"],
+                                 start_new_session=True)
         self.addCleanup(child.wait)
         self.addCleanup(child.kill)
         self.write(".claude.json", {"mcpServers": {"good": self.server("starts")}})
