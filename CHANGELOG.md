@@ -2,7 +2,7 @@
 
 All notable changes to sleepy-mcp. Versions follow [Semantic Versioning](https://semver.org/); before 1.0, a minor version may change behavior.
 
-## 0.3.0 — unreleased
+## 0.3.0 — 2026-12-18
 
 First public release.
 

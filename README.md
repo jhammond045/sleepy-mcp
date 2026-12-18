@@ -89,6 +89,7 @@ Verification needs network access to Sigstore and works without a GitHub login. 
 
 </details>
 
+<!-- npm-pending: restore this block once sleepy-mcp is published to npm
 <details>
 <summary>Install with npm</summary>
 
@@ -99,6 +100,7 @@ The first run checks the checksum and copies the native executable from the matc
 Update with `npx sleepy-mcp@latest --version`. To remove it, run `sleepy-mcp unwrap --all`, delete `~/.local/bin/sleepy-mcp`, then run `npm uninstall -g sleepy-mcp` if you installed it globally. See the [npm guide](npm/README.md).
 
 </details>
+-->
 
 <details>
 <summary>Install with Cargo or use Python</summary>
@@ -106,8 +108,7 @@ Update with `npx sleepy-mcp@latest --version`. To remove it, run `sleepy-mcp unw
 **Cargo**
 
 ```sh
-cargo binstall sleepy-mcp          # download the release binary
-cargo install --locked sleepy-mcp  # build from crates.io with Rust 1.85+
+cargo install --locked --git https://github.com/jhammond045/sleepy-mcp   # build from source with Rust 1.85+
 ```
 
 **Python** needs only the Python 3.8+ standard library. Run `python3 python/sleepy_mcp.py` wherever this README says `sleepy-mcp`.
