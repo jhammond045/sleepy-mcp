@@ -6,11 +6,11 @@
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>sleepy-mcp · Start MCP servers on demand</title>
-  <meta name="description" content="Your MCP servers nap until an agent actually needs them. A small stdio proxy for Claude Code, Codex CLI, Gemini CLI, pi and other MCP hosts.">
+  <meta name="description" content="Start stdio MCP servers on demand. Claude Code, Codex, Antigravity CLI and pi can reuse tool lists across agent and subagent sessions.">
   <link rel="canonical" href="https://jhammond045.github.io/sleepy-mcp/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="sleepy-mcp · Start MCP servers on demand">
-  <meta property="og:description" content="Your MCP servers nap until an agent actually needs them.">
+  <meta property="og:description" content="Your MCP servers nap until an agent needs them. Reuse tool lists across agent and subagent sessions.">
   <meta property="og:url" content="https://jhammond045.github.io/sleepy-mcp/">
   <meta property="og:image" content="https://jhammond045.github.io/sleepy-mcp/social-card.png">
   <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="sleepy-mcp and a sleeping ASCII cat under a crescent moon">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="sleepy-mcp">
-  <meta name="twitter:description" content="Your MCP servers nap until an agent actually needs them.">
+  <meta name="twitter:description" content="Your MCP servers nap until an agent needs them. Reuse tool lists across agent and subagent sessions.">
   <meta name="twitter:image" content="https://jhammond045.github.io/sleepy-mcp/social-card.png">
   <meta name="twitter:image:alt" content="sleepy-mcp and a sleeping ASCII cat under a crescent moon">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -52,7 +52,7 @@
         <div class="intro">
           <p class="eyebrow">A lazy-start proxy for stdio MCP</p>
           <h1 id="tagline">Your MCP servers <br><em>nap</em> until an agent <br>actually needs them.</h1>
-          <p class="lede">sleepy-mcp answers tool listings from a local cache. The first tool call wakes the real server.</p>
+          <p class="lede">Each agent and subagent can start its own copy of every server. sleepy-mcp lets them list tools from a local cache instead.</p>
         </div>
         <figure class="scene">
           <figcaption class="sr">The sleepy-mcp cat curls up under a crescent moon.</figcaption>
@@ -105,22 +105,46 @@
           </button>
         </figure>
         <div class="installer" id="install">
-          <div class="command">
+          <fieldset class="install-mode" hidden>
+            <legend class="sr">Installation method</legend>
+            <label><input type="radio" name="install-mode" value="terminal" aria-controls="terminal" checked>Terminal</label>
+            <label><input type="radio" name="install-mode" value="agent" aria-controls="agent">Ask your agent</label>
+          </fieldset>
+          <div class="command" id="terminal">
             <code id="command">curl -fsSL https://jhammond045.github.io/sleepy-mcp/install.sh | sh</code>
             <button type="button" class="copy" aria-label="Copy install command" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></svg>
               <span>Copy</span>
             </button>
           </div>
-          <span class="feedback" role="status"></span>
+          <div class="command prompt" id="agent">
+            <strong>Paste into your coding agent</strong>
+            <button type="button" class="copy" aria-label="Copy agent prompt" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+            <code>Install sleepy-mcp for me. Never use sudo or paste secrets.
+In a fresh temporary directory, download and read the installer before running it.
+curl -fsSLO https://jhammond045.github.io/sleepy-mcp/install.sh
+Install to ~/.local/bin. With gh or cosign 2.4+, run SLEEPY_MCP_VERIFY=require sh install.sh --no-setup.
+Stop if verification fails. If neither tool is available, ask before using sh install.sh --no-setup.
+Use the installed binary for all steps. Stay outside projects unless I explicitly ask to include one.
+Leave .mcp.json and .agents/mcp_config.json alone unless I specifically approve them.
+Remind me to close other agent sessions first. Setup edits client configs and names running clients it detects.
+Run sleepy-mcp setup --dry-run and show me the plan. Wait for my explicit approval before wrapping or editing any config.
+Only after I confirm, run sleepy-mcp setup for the approved plan. Ask before starting servers for the optional check.
+Run sleepy-mcp status and report the result. Explain how to undo with sleepy-mcp unwrap --all and where to find backups beside each edited file.
+If anything is unexpected, check <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md">the usage guide</a> and <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/README.md">the README</a>.</code>
+          </div>
+          <span class="feedback" role="status" aria-live="polite"></span>
           <div class="options">
             <details>
               <summary>Inspect first</summary>
               <div class="inspect">
-                <p>Download <a href="install.sh" download>install.sh</a>, read it, then run it if you trust it. Releases are unsigned.</p>
+                <p>Read <a href="install.sh" download>install.sh</a> first. The script itself has no signature. To require a verified release binary, use <code>gh</code> or <code>cosign</code> 2.4+ and run the commands below.</p>
                 <pre><code>curl -fsSLO https://jhammond045.github.io/sleepy-mcp/install.sh
 less install.sh
-sh install.sh</code></pre>
+SLEEPY_MCP_VERIFY=require sh install.sh</code></pre>
               </div>
             </details>
             <a href="#methods">Other install methods <span aria-hidden="true">↓</span></a>
@@ -135,7 +159,7 @@ sh install.sh</code></pre>
               <p class="eyebrow">How it works</p>
               <h2>Why start every server?</h2>
             </div>
-            <p>Agent hosts start every configured stdio server just to ask what it can do. Ten servers in three sessions can mean thirty processes, even if you never call a tool.</p>
+            <p>At the start of a session, an agent normally launches every configured stdio server to list its tools. Each server can sit idle in memory for the rest of the session.</p>
           </div>
           <div class="flow">
             <div class="node">
@@ -157,67 +181,331 @@ sh install.sh</code></pre>
               </div>
             </div>
           </div>
-          <p class="note">Each client's first session starts the server once to fill that client's cache. After that, sleepy-mcp can answer discovery requests itself. Calls, reads and cache misses go to the real server.</p>
+          <p class="note">The first session fills a disk cache for that client. Later sessions can reuse the handshake and eligible tool, prompt and resource lists. A tool call, a read or a cache miss wakes the real server.</p>
         </section>
-        <section class="wrap block numbers" id="numbers">
-          <div>
-            <p class="eyebrow">Benchmarks</p>
-            <h2>With a warm cache</h2>
-          </div>
-          <div class="metrics">
+        <section class="wrap block" id="numbers">
+          <div class="numbers">
             <div>
-              <h3>Time to list tools</h3>
-              <strong>3 ms</strong>
-              <p>vs. 0.33–0.37 s starting directly</p>
+              <p class="eyebrow">Measured on Linux</p>
+              <h2>With a warm cache</h2>
+            </div>
+            <div class="metrics">
+              <div>
+                <h3>Idle memory</h3>
+                <strong>~1.5 MiB</strong>
+                <p>vs. 119–164 MiB via <code>npx -y</code></p>
+              </div>
+              <div>
+                <h3>Time to list tools</h3>
+                <strong>2–6 ms</strong>
+                <p>vs. ~1.0–1.2 s directly</p>
+              </div>
+            </div>
+          </div>
+          <figure class="bench">
+            <figcaption>Median of five runs per server. Memory covers the whole process tree, 3 seconds after the handshake and tool list. Proportional set size (PSS) divides shared pages among processes. Time runs from launch until the client has the tool list.</figcaption>
+            <!-- measurements:begin -->
+            <div class="plots" aria-hidden="true">
+              <svg viewBox="0 0 384 462">
+                <text x="12" y="23" text-anchor="start" class="heading">Idle memory · MiB PSS</text>
+                <text x="12" y="46" text-anchor="start" class="tick">Bars show medians. Lines show min to max.</text>
+                <text x="12" y="77" text-anchor="start" class="key">Server</text>
+                <text x="270" y="77" text-anchor="end" class="key">Direct</text>
+                <text x="371" y="77" text-anchor="end" class="key">Cached</text>
+                <rect class="direct" x="205" y="69" width="10.00" height="7"/>
+                <rect class="cached" x="297" y="69" width="10.00" height="7"/>
+                <text x="12" y="104" text-anchor="start">Playwright</text>
+                <rect class="direct" x="16" y="110" width="318.38" height="7"/>
+                <path class="range" d="M286.67 109v9m0 -4.5H335.88m0 -4.5v9"/>
+                <rect class="cached" x="16" y="120" width="3.01" height="7"/>
+                <path class="range" d="M18.84 119v9m0 -4.5H19.09m0 -4.5v9"/>
+                <text x="270" y="104" text-anchor="end" class="value">163.74</text>
+                <text x="371" y="104" text-anchor="end" class="value">1.55</text>
+                <text x="12" y="152" text-anchor="start">mcp-remote</text>
+                <rect class="direct" x="16" y="158" width="281.24" height="7"/>
+                <path class="range" d="M245.66 157v9m0 -4.5H299.71m0 -4.5v9"/>
+                <rect class="cached" x="16" y="168" width="2.43" height="7"/>
+                <path class="range" d="M18.26 167v9m0 -4.5H18.51m0 -4.5v9"/>
+                <text x="270" y="152" text-anchor="end" class="value">144.64</text>
+                <text x="371" y="152" text-anchor="end" class="value">1.25</text>
+                <text x="12" y="200" text-anchor="start">Chrome DevTools</text>
+                <rect class="direct" x="16" y="206" width="262.46" height="7"/>
+                <path class="range" d="M274.20 205v9m0 -4.5H279.67m0 -4.5v9"/>
+                <rect class="cached" x="16" y="216" width="3.27" height="7"/>
+                <path class="range" d="M19.15 215v9m0 -4.5H19.34m0 -4.5v9"/>
+                <text x="270" y="200" text-anchor="end" class="value">134.98</text>
+                <text x="371" y="200" text-anchor="end" class="value">1.68</text>
+                <text x="12" y="248" text-anchor="start">Filesystem</text>
+                <rect class="direct" x="16" y="254" width="253.63" height="7"/>
+                <path class="range" d="M268.54 253v9m0 -4.5H271.77m0 -4.5v9"/>
+                <rect class="cached" x="16" y="264" width="2.88" height="7"/>
+                <path class="range" d="M18.76 263v9m0 -4.5H18.98m0 -4.5v9"/>
+                <text x="270" y="248" text-anchor="end" class="value">130.44</text>
+                <text x="371" y="248" text-anchor="end" class="value">1.48</text>
+                <text x="12" y="296" text-anchor="start">Everything</text>
+                <rect class="direct" x="16" y="302" width="243.78" height="7"/>
+                <path class="range" d="M259.13 301v9m0 -4.5H263.27m0 -4.5v9"/>
+                <rect class="cached" x="16" y="312" width="3.07" height="7"/>
+                <path class="range" d="M19.01 311v9m0 -4.5H19.09m0 -4.5v9"/>
+                <text x="270" y="296" text-anchor="end" class="value">125.37</text>
+                <text x="371" y="296" text-anchor="end" class="value">1.58</text>
+                <text x="12" y="344" text-anchor="start">Memory</text>
+                <rect class="direct" x="16" y="350" width="230.59" height="7"/>
+                <path class="range" d="M244.72 349v9m0 -4.5H250.31m0 -4.5v9"/>
+                <rect class="cached" x="16" y="360" width="2.86" height="7"/>
+                <path class="range" d="M18.68 359v9m0 -4.5H18.98m0 -4.5v9"/>
+                <text x="270" y="344" text-anchor="end" class="value">118.59</text>
+                <text x="371" y="344" text-anchor="end" class="value">1.47</text>
+                <text x="12" y="392" text-anchor="start">mcp-server-time</text>
+                <rect class="direct" x="16" y="398" width="203.00" height="7"/>
+                <path class="range" d="M218.55 397v9m0 -4.5H219.35m0 -4.5v9"/>
+                <rect class="cached" x="16" y="408" width="2.57" height="7"/>
+                <path class="range" d="M18.39 407v9m0 -4.5H18.61m0 -4.5v9"/>
+                <text x="270" y="392" text-anchor="end" class="value">104.40</text>
+                <text x="371" y="392" text-anchor="end" class="value">1.32</text>
+                <path class="axis" d="M16 430h350"/>
+                <path class="axis" d="M16.00 430v5"/>
+                <text x="16" y="451" text-anchor="middle" class="tick">0</text>
+                <path class="axis" d="M132.67 430v5"/>
+                <text x="133" y="451" text-anchor="middle" class="tick">60</text>
+                <path class="axis" d="M249.33 430v5"/>
+                <text x="249" y="451" text-anchor="middle" class="tick">120</text>
+                <path class="axis" d="M366.00 430v5"/>
+                <text x="366" y="451" text-anchor="middle" class="tick">180</text>
+              </svg>
+              <svg viewBox="0 0 384 462">
+                <text x="12" y="23" text-anchor="start" class="heading">Time to list tools</text>
+                <text x="12" y="46" text-anchor="start" class="tick">Median from launch · logarithmic scale in ms</text>
+                <text x="12" y="77" text-anchor="start" class="key">Server</text>
+                <text x="270" y="77" text-anchor="end" class="key">Direct</text>
+                <text x="371" y="77" text-anchor="end" class="key">Cached</text>
+                <rect class="direct" x="205" y="69" width="10.00" height="7"/>
+                <circle class="cached" cx="302" cy="73" r="5"/>
+                <text x="12" y="104" text-anchor="start">Playwright</text>
+                <path class="axis" d="M69.56 118H342.57"/>
+                <circle class="cached" cx="69.56" cy="118" r="5"/>
+                <rect class="direct" x="337.57" y="113" width="10" height="10"/>
+                <text x="270" y="104" text-anchor="end" class="value">1.20 s</text>
+                <text x="371" y="104" text-anchor="end" class="value">3 ms</text>
+                <text x="12" y="152" text-anchor="start">mcp-remote</text>
+                <path class="axis" d="M56.31 166H342.10"/>
+                <circle class="cached" cx="56.31" cy="166" r="5"/>
+                <rect class="direct" x="337.10" y="161" width="10" height="10"/>
+                <text x="270" y="152" text-anchor="end" class="value">1.19 s</text>
+                <text x="371" y="152" text-anchor="end" class="value">2 ms</text>
+                <text x="12" y="200" text-anchor="start">Chrome DevTools</text>
+                <path class="axis" d="M82.08 214H341.10"/>
+                <circle class="cached" cx="82.08" cy="214" r="5"/>
+                <rect class="direct" x="336.10" y="209" width="10" height="10"/>
+                <text x="270" y="200" text-anchor="end" class="value">1.16 s</text>
+                <text x="371" y="200" text-anchor="end" class="value">4 ms</text>
+                <text x="12" y="248" text-anchor="start">Filesystem</text>
+                <path class="axis" d="M73.69 262H334.66"/>
+                <circle class="cached" cx="73.69" cy="262" r="5"/>
+                <rect class="direct" x="329.66" y="257" width="10" height="10"/>
+                <text x="270" y="248" text-anchor="end" class="value">1.01 s</text>
+                <text x="371" y="248" text-anchor="end" class="value">4 ms</text>
+                <text x="12" y="296" text-anchor="start">Everything</text>
+                <path class="axis" d="M76.25 310H336.91"/>
+                <circle class="cached" cx="76.25" cy="310" r="5"/>
+                <rect class="direct" x="331.91" y="305" width="10" height="10"/>
+                <text x="270" y="296" text-anchor="end" class="value">1.06 s</text>
+                <text x="371" y="296" text-anchor="end" class="value">4 ms</text>
+                <text x="12" y="344" text-anchor="start">Memory</text>
+                <path class="axis" d="M70.98 358H331.77"/>
+                <circle class="cached" cx="70.98" cy="358" r="5"/>
+                <rect class="direct" x="326.77" y="353" width="10" height="10"/>
+                <text x="270" y="344" text-anchor="end" class="value">0.95 s</text>
+                <text x="371" y="344" text-anchor="end" class="value">3 ms</text>
+                <text x="12" y="392" text-anchor="start">mcp-server-time</text>
+                <path class="axis" d="M99.27 406H336.79"/>
+                <circle class="cached" cx="99.27" cy="406" r="5"/>
+                <rect class="direct" x="331.79" y="401" width="10" height="10"/>
+                <text x="270" y="392" text-anchor="end" class="value">1.06 s</text>
+                <text x="371" y="392" text-anchor="end" class="value">6 ms</text>
+                <path class="axis" d="M16 430h350"/>
+                <path class="axis" d="M16.00 430v5"/>
+                <text x="16" y="451" text-anchor="middle" class="tick">1</text>
+                <path class="axis" d="M122.03 430v5"/>
+                <text x="122" y="451" text-anchor="middle" class="tick">10</text>
+                <path class="axis" d="M228.06 430v5"/>
+                <text x="228" y="451" text-anchor="middle" class="tick">100</text>
+                <path class="axis" d="M334.08 430v5"/>
+                <text x="334" y="451" text-anchor="middle" class="tick">1000</text>
+              </svg>
+            </div>
+            <details class="data"><summary>Server versions and measured values</summary>
+            <table><caption>Median idle PSS in MiB (min–max) and median time to list tools. The bridge reports the test server’s version.</caption>
+            <thead><tr><th scope="col">Server and version</th><th scope="col">Direct PSS</th><th scope="col">Cached PSS</th><th scope="col">Direct list</th><th scope="col">Cached list</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">@playwright/mcp 1.67.0-alpha-2026-12-17</th><td data-label="Direct PSS">163.74 (139.20–164.51)</td><td data-label="Cached PSS">1.55 (1.46–1.59)</td><td data-label="Direct list">1.20 s</td><td data-label="Cached list">3 ms</td></tr>
+            <tr><th scope="row">mcp-remote bridge to fake-http-mcp 0.0.1</th><td data-label="Direct PSS">144.64 (118.11–145.91)</td><td data-label="Cached PSS">1.25 (1.16–1.29)</td><td data-label="Direct list">1.19 s</td><td data-label="Cached list">2 ms</td></tr>
+            <tr><th scope="row">chrome-devtools-mcp 1.17.0</th><td data-label="Direct PSS">134.98 (132.79–135.60)</td><td data-label="Cached PSS">1.68 (1.62–1.72)</td><td data-label="Direct list">1.16 s</td><td data-label="Cached list">4 ms</td></tr>
+            <tr><th scope="row">server-filesystem 2.5.0</th><td data-label="Direct PSS">130.44 (129.88–131.54)</td><td data-label="Cached PSS">1.48 (1.42–1.53)</td><td data-label="Direct list">1.01 s</td><td data-label="Cached list">4 ms</td></tr>
+            <tr><th scope="row">server-everything 2.5.0</th><td data-label="Direct PSS">125.37 (125.04–127.17)</td><td data-label="Cached PSS">1.58 (1.55–1.59)</td><td data-label="Direct list">1.06 s</td><td data-label="Cached list">4 ms</td></tr>
+            <tr><th scope="row">server-memory 2.2.4</th><td data-label="Direct PSS">118.59 (117.63–120.50)</td><td data-label="Cached PSS">1.47 (1.38–1.53)</td><td data-label="Direct list">0.95 s</td><td data-label="Cached list">3 ms</td></tr>
+            <tr><th scope="row">mcp-server-time 2026.12.18</th><td data-label="Direct PSS">104.40 (104.17–104.58)</td><td data-label="Cached PSS">1.32 (1.23–1.34)</td><td data-label="Direct list">1.06 s</td><td data-label="Cached list">6 ms</td></tr>
+            </tbody></table>
+            </details>
+            <!-- measurements:end -->
+          </figure>
+          <div class="bench-notes">
+            <p>Across all seven servers, the median was 130 MiB PSS. The <code>uvx</code> server used 104 MiB. Each <code>npx -y</code> launch kept two Node processes alive. The <code>npm exec</code> wrapper accounted for about half the memory.</p>
+            <p>The first tool call through sleepy-mcp started the server. Median call times ranged from 0.9 to 1.6 s. Playwright used 164 MiB PSS before opening a browser and 486 MiB with one blank headless tab.</p>
+          </div>
+          <p class="note">We used a busy Linux x86-64 machine, warm package caches, sleepy-mcp 0.3.0 (glibc), Node 26.13.1, npm 12.2.3 and uv 0.13.12. Only mcp-server-time ran through <code>uvx</code>. The mcp-remote bridge connected to a local mock HTTP server. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md#platforms">Other builds and platforms</a></p>
+        </section>
+        <section class="wrap block" id="sessions">
+          <div class="split">
+            <div>
+              <p class="eyebrow">Agents and subagents</p>
+              <h2>One copy per session</h2>
+            </div>
+            <p>Each agent or subagent with its own session normally starts every stdio server. Eight servers across ten sessions add up to 80 server trees. With a warm cache, those sessions start 80 small launchers and wake only the servers they use.</p>
+          </div>
+          <figure class="bench">
+            <figcaption><strong>Computed memory for eight servers per session.</strong> These estimates use measured per-server costs. We didn’t test these workloads at scale. “25% used” means one in four session–server pairs makes at least one tool call through sleepy-mcp.</figcaption>
+            <!-- sessions:begin -->
+            <div class="plots" aria-hidden="true">
+              <svg viewBox="0 0 384 328">
+                <text x="12" y="21" text-anchor="start" class="heading">1 session</text>
+                <text x="12" y="51" text-anchor="start">Direct</text>
+                <rect class="level0" x="100" y="42" width="9.17" height="7"/>
+                <text x="371" y="51" text-anchor="end" class="value">1.0 GiB</text>
+                <text x="12" y="76" text-anchor="start">25% used</text>
+                <rect class="level1" x="100" y="67" width="2.40" height="7"/>
+                <text x="371" y="76" text-anchor="end" class="value">273 MiB</text>
+                <text x="12" y="101" text-anchor="start">10% used</text>
+                <rect class="level2" x="100" y="92" width="1.02" height="7"/>
+                <text x="371" y="101" text-anchor="end" class="value">116 MiB</text>
+                <text x="12" y="126" text-anchor="start">No calls</text>
+                <rect class="level3" x="100" y="117" width="0.10" height="7"/>
+                <text x="371" y="126" text-anchor="end" class="value">12 MiB</text>
+                <text x="12" y="169" text-anchor="start" class="heading">5 sessions</text>
+                <text x="12" y="199" text-anchor="start">Direct</text>
+                <rect class="level0" x="100" y="190" width="45.86" height="7"/>
+                <text x="371" y="199" text-anchor="end" class="value">5.1 GiB</text>
+                <text x="12" y="224" text-anchor="start">25% used</text>
+                <rect class="level1" x="100" y="215" width="11.98" height="7"/>
+                <text x="371" y="224" text-anchor="end" class="value">1.3 GiB</text>
+                <text x="12" y="249" text-anchor="start">10% used</text>
+                <rect class="level2" x="100" y="240" width="5.11" height="7"/>
+                <text x="371" y="249" text-anchor="end" class="value">581 MiB</text>
+                <text x="12" y="274" text-anchor="start">No calls</text>
+                <rect class="level3" x="100" y="265" width="0.52" height="7"/>
+                <text x="371" y="274" text-anchor="end" class="value">59 MiB</text>
+                <text x="12" y="317" text-anchor="start" class="tick">GiB PSS</text>
+                <path class="axis" d="M100 296h198"/>
+                <path class="axis" d="M100.00 296v5"/>
+                <text x="100" y="317" text-anchor="middle" class="tick">0</text>
+                <path class="axis" d="M145.00 296v5"/>
+                <text x="145" y="317" text-anchor="middle" class="tick">5</text>
+                <path class="axis" d="M190.00 296v5"/>
+                <text x="190" y="317" text-anchor="middle" class="tick">10</text>
+                <path class="axis" d="M235.00 296v5"/>
+                <text x="235" y="317" text-anchor="middle" class="tick">15</text>
+                <path class="axis" d="M280.00 296v5"/>
+                <text x="280" y="317" text-anchor="middle" class="tick">20</text>
+              </svg>
+              <svg viewBox="0 0 384 328">
+                <text x="12" y="21" text-anchor="start" class="heading">10 sessions</text>
+                <text x="12" y="51" text-anchor="start">Direct</text>
+                <rect class="level0" x="100" y="42" width="91.72" height="7"/>
+                <text x="371" y="51" text-anchor="end" class="value">10.2 GiB</text>
+                <text x="12" y="76" text-anchor="start">25% used</text>
+                <rect class="level1" x="100" y="67" width="23.97" height="7"/>
+                <text x="371" y="76" text-anchor="end" class="value">2.7 GiB</text>
+                <text x="12" y="101" text-anchor="start">10% used</text>
+                <rect class="level2" x="100" y="92" width="10.21" height="7"/>
+                <text x="371" y="101" text-anchor="end" class="value">1.1 GiB</text>
+                <text x="12" y="126" text-anchor="start">No calls</text>
+                <rect class="level3" x="100" y="117" width="1.04" height="7"/>
+                <text x="371" y="126" text-anchor="end" class="value">118 MiB</text>
+                <text x="12" y="169" text-anchor="start" class="heading">20 sessions</text>
+                <text x="12" y="199" text-anchor="start">Direct</text>
+                <rect class="level0" x="100" y="190" width="183.43" height="7"/>
+                <text x="371" y="199" text-anchor="end" class="value">20.4 GiB</text>
+                <text x="12" y="224" text-anchor="start">25% used</text>
+                <rect class="level1" x="100" y="215" width="47.94" height="7"/>
+                <text x="371" y="224" text-anchor="end" class="value">5.3 GiB</text>
+                <text x="12" y="249" text-anchor="start">10% used</text>
+                <rect class="level2" x="100" y="240" width="20.42" height="7"/>
+                <text x="371" y="249" text-anchor="end" class="value">2.3 GiB</text>
+                <text x="12" y="274" text-anchor="start">No calls</text>
+                <rect class="level3" x="100" y="265" width="2.08" height="7"/>
+                <text x="371" y="274" text-anchor="end" class="value">237 MiB</text>
+                <text x="12" y="317" text-anchor="start" class="tick">GiB PSS</text>
+                <path class="axis" d="M100 296h198"/>
+                <path class="axis" d="M100.00 296v5"/>
+                <text x="100" y="317" text-anchor="middle" class="tick">0</text>
+                <path class="axis" d="M145.00 296v5"/>
+                <text x="145" y="317" text-anchor="middle" class="tick">5</text>
+                <path class="axis" d="M190.00 296v5"/>
+                <text x="190" y="317" text-anchor="middle" class="tick">10</text>
+                <path class="axis" d="M235.00 296v5"/>
+                <text x="235" y="317" text-anchor="middle" class="tick">15</text>
+                <path class="axis" d="M280.00 296v5"/>
+                <text x="280" y="317" text-anchor="middle" class="tick">20</text>
+              </svg>
+            </div>
+            <details class="data"><summary>Computed values by session count</summary>
+            <table><caption>Computed PSS for eight servers. Percentages count pairs that call a tool.</caption>
+            <thead><tr><th scope="col">Sessions</th><th scope="col">Direct</th><th scope="col">No calls</th><th scope="col">10% used</th><th scope="col">25% used</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">1</th><td data-label="Direct">1.0 GiB</td><td data-label="No calls">12 MiB</td><td data-label="10% used">116 MiB</td><td data-label="25% used">273 MiB</td></tr>
+            <tr><th scope="row">5</th><td data-label="Direct">5.1 GiB</td><td data-label="No calls">59 MiB</td><td data-label="10% used">581 MiB</td><td data-label="25% used">1.3 GiB</td></tr>
+            <tr><th scope="row">10</th><td data-label="Direct">10.2 GiB</td><td data-label="No calls">118 MiB</td><td data-label="10% used">1.1 GiB</td><td data-label="25% used">2.7 GiB</td></tr>
+            <tr><th scope="row">20</th><td data-label="Direct">20.4 GiB</td><td data-label="No calls">237 MiB</td><td data-label="10% used">2.3 GiB</td><td data-label="25% used">5.3 GiB</td></tr>
+            </tbody></table>
+            </details>
+            <!-- sessions:end -->
+          </figure>
+          <p class="note">Multiply servers by sessions. Count 130.44 MiB per pair directly, or 1.48 MiB for the launcher plus 130.44 MiB if a tool runs. This assumes nothing else wakes the server and excludes extra memory for active work. Copies can share pages. Using the 107.93 MiB per copy measured with five concurrent copies lowers the direct estimate at 20 sessions from 20.4 to 16.9 GiB.</p>
+        </section>
+        <section class="wrap block" id="setup">
+          <div class="split">
+            <div>
+              <p class="eyebrow">Setup</p>
+              <h2>Review and wrap your servers</h2>
+              <p>Close other agent sessions first. They can overwrite config changes. Setup names running clients it detects and saves a backup beside each edited file.</p>
             </div>
             <div>
-              <h3>Idle memory</h3>
-              <strong>1.2 MiB</strong>
-              <p>vs. 89 MiB for one Node process</p>
+              <p>Run <code>sleepy-mcp setup --dry-run</code> to see the plan. Setup checks your home directory and looks for <code>./.mcp.json</code> and <code>./.agents/mcp_config.json</code> in the current directory. Run it outside a project to skip those files.</p>
+              <p>Setup wraps local stdio commands, including bridges such as <code>npx mcp-remote URL</code>. A <a href="#remote">native URL entry</a> starts no local server, so setup skips it. It also lists anything it can’t edit safely.</p>
             </div>
-          </div>
-          <p class="note">Median of three runs on Linux x86-64 with the static Rust launcher and server-everything 2.4.1 installed locally. No package download or tool call. Memory varies with the build and schema size. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md">See the evidence</a>.</p>
-        </section>
-        <section class="wrap block split" id="setup">
-          <div>
-            <p class="eyebrow">Setup</p>
-            <h2>Review and wrap your servers.</h2>
-            <p>Close running agent sessions first. Run <code>sleepy-mcp setup</code> to find client configs, review the servers and confirm changes. Each edit saves a backup.</p>
-            <p>Setup offers to start each newly wrapped user server once, to check that it starts and to pre-download its packages (project servers are skipped). It does not fill your clients' caches: each client fills its own in its first session.</p>
-            <p>Run <code>sleepy-mcp status</code> to check your setup. To undo wrapping, use <code>sleepy-mcp unwrap --all</code>.</p>
-            <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md#client-configurations">Client configuration guide <span aria-hidden="true">↗</span></a>
           </div>
           <figure class="terminal">
             <figcaption>Setup example · abridged</figcaption>
-            <pre><code><b>$</b> sleepy-mcp setup
-
-<span>CLIENT       FILE                  STDIO</span>
-Claude Code  ~/.claude.json            1
-Codex CLI    ~/.codex/config.toml      1
-
-  To wrap:
-    ~/.claude.json: files
-    ~/.codex/config.toml: time
-
-Wrap 2 servers in 2 files? [y/N] <b>y</b>
-
-Start each of the 2 newly wrapped
-servers once now, to check they start
-and pre-download their packages? [Y/n] <b>y</b>
-Started 2 of 2.</code></pre>
+            <pre><code><b>$</b> sleepy-mcp setup --dry-run</code></pre>
+            <table>
+              <thead><tr><th scope="col">CLIENT</th><th scope="col">FILE</th><th scope="col">STDIO</th><th scope="col">WRAPPED</th><th scope="col">TO WRAP</th><th scope="col">LEFT ALONE</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Claude Code</th><td>~/.claude.json</td><td data-label="STDIO">3</td><td data-label="WRAPPED">0</td><td data-label="TO WRAP">3</td><td data-label="LEFT ALONE">1 remote</td></tr>
+                <tr><th scope="row">Codex CLI</th><td>~/.codex/config.toml</td><td data-label="STDIO">1</td><td data-label="WRAPPED">0</td><td data-label="TO WRAP">1</td><td data-label="LEFT ALONE">1 remote</td></tr>
+                <tr><th scope="row">Antigravity CLI</th><td>~/.gemini/config/mcp_config.json</td><td data-label="STDIO">1</td><td data-label="WRAPPED">0</td><td data-label="TO WRAP">1</td><td data-label="LEFT ALONE">1 remote</td></tr>
+                <tr><th scope="row">Gemini CLI (deprecated)</th><td>~/.gemini/settings.json</td><td data-label="STDIO">0</td><td data-label="WRAPPED">0</td><td data-label="TO WRAP">0</td><td data-label="LEFT ALONE">-</td></tr>
+              </tbody>
+            </table>
+            <pre><code>Dry run: nothing changed. Run `sleepy-mcp setup` to wrap 5 servers in 3 files.</code></pre>
           </figure>
+          <div class="bench-notes">
+            <p>Run <code>sleepy-mcp setup</code> and confirm the plan to apply it. The optional <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md#running-it">server check</a> starts newly wrapped user servers once to check startup and download packages. It skips both project files and doesn’t fill client caches.</p>
+            <p>Each client fills its own cache in its first session. Check your setup with <code>sleepy-mcp status</code>. To undo wrapping, run <code>sleepy-mcp unwrap --all</code>.</p>
+          </div>
+          <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md#client-configurations">Client configuration guide <span aria-hidden="true">↗</span></a>
         </section>
         <section class="wrap block" id="clients">
           <p class="eyebrow">Compatibility</p>
           <h2>Supported clients</h2>
           <table>
-            <caption>Real Linux CLIs tested with a local mock model. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md#hosts-automated">Test results</a></caption>
+            <caption>We ran the Linux CLIs with a local mock model. Start counts are for a cold session, a warm session without a call and a warm session with a call. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md#hosts-automated">Test results</a></caption>
             <thead><tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col">What to expect</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Claude Code <small>2.1.348</small></th><td><span class="verified">Verified</span></td><td>No warm start without a tool call in the tests.</td></tr>
-              <tr><th scope="row">Codex CLI <small>0.177.4</small></th><td><span class="verified">Verified</span></td><td>Allow extra time for cold package downloads.</td></tr>
-              <tr><th scope="row">Gemini CLI <small>0.73.0</small></th><td><span class="limited">Verified with limits</span></td><td>Servers with resources start every session. Servers that only speak the 2026-07-28 protocol don’t work.</td></tr>
-              <tr><th scope="row">pi <small>1.10.0</small></th><td><span class="verified">Verified</span></td><td>One extra cold start with a 2026-07-28-only server.</td></tr>
+              <tr><th scope="row">Claude Code <small>2.1.348</small></th><td><span class="verified">Verified</span></td><td>1 / 0 / 1 starts.</td></tr>
+              <tr><th scope="row">Codex CLI <small>0.177.4</small></th><td><span class="verified">Verified</span></td><td>1 / 0 / 1 starts. Allow extra time for cold package downloads.</td></tr>
+              <tr><th scope="row">Antigravity CLI <small>1.6.0</small></th><td><span class="verified">Verified</span></td><td>1 / 0 / 1 starts in all five runs on each legacy, dual and modern-only test server. <code>agy</code> normally starts every server. It lists only tools, so resource listings never wake a server. Everything 2.4.1 rejected the first subscription request with or without the proxy.</td></tr>
+              <tr><th scope="row">Gemini CLI (deprecated) <small>0.73.0</small></th><td><span class="limited">Verified with limits</span></td><td>Antigravity CLI replaces Gemini CLI. Gemini starts servers with resources every session (1 / 1 / 1), or 1 / 0 / 1 for tools alone. Servers that only speak the 2026-07-28 protocol don’t work.</td></tr>
+              <tr><th scope="row">pi <small>1.10.0</small></th><td><span class="verified">Verified</span></td><td>1 / 0 / 1 starts, or 2 / 0 / 1 with a 2026-07-28-only server.</td></tr>
               <tr><th scope="row">Desktop apps and IDEs</th><td><span>Expected</span></td><td>Claude Desktop, Cursor, Windsurf, VS Code / Copilot, Zed, Cline, Roo, Kilo and Continue use stdio. The apps haven’t been run. Edit Continue’s YAML by hand.</td></tr>
             </tbody>
           </table>
@@ -226,12 +514,16 @@ Started 2 of 2.</code></pre>
           <div>
             <p class="eyebrow">Installation</p>
             <h2>Other install methods</h2>
-            <a href="#install">Back to the one-liner <span aria-hidden="true">↑</span></a>
+            <a href="#install">Back to the installer <span aria-hidden="true">↑</span></a>
           </div>
           <dl>
+            <dt>npm · Node 18+ for the npm command only</dt>
+            <dd>Close other sessions first. Run <code>npx sleepy-mcp setup</code>, or use <code>npm install -g sleepy-mcp</code> followed by <code>sleepy-mcp setup</code>.</dd>
+            <dd>On first run, the launcher checks the checksum and copies the binary from your <code>@sleepy-mcp/*</code> platform package to <code>~/.local/bin/sleepy-mcp</code>. It’s the same file <code>install.sh</code> installs. There are no install scripts. Setup points clients at that native copy. Never put <code>npx sleepy-mcp</code> in client configs. That would start Node for every proxy in every session.</dd>
+            <dd>Update with <code>npx sleepy-mcp@latest --version</code>. To remove it, run <code>sleepy-mcp unwrap --all</code>, delete the native copy and run <code>npm uninstall -g sleepy-mcp</code> if you installed it globally.</dd>
             <dt>Cargo Binstall</dt><dd><code>cargo binstall sleepy-mcp</code></dd>
             <dt>Build from source with Rust 1.85+</dt><dd><code>cargo install --locked sleepy-mcp</code></dd>
-            <dt>Prebuilt binaries</dt><dd>Download a Linux or macOS binary and <code>SHA256SUMS</code> from <a href="https://github.com/jhammond045/sleepy-mcp/releases">GitHub Releases</a>.</dd>
+            <dt>Prebuilt binaries</dt><dd>Download a Linux or macOS binary and its <code>.sigstore.json</code> bundle along with <code>SHA256SUMS</code> from <a href="https://github.com/jhammond045/sleepy-mcp/releases">GitHub Releases</a>.</dd>
             <dt>Python 3.8+ fallback</dt><dd>Save <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/python/sleepy_mcp.py">the single-file script</a> and use <code>python3 sleepy_mcp.py</code> in place of <code>sleepy-mcp</code>. It uses only the standard library and takes more time and memory.</dd>
           </dl>
         </section>
@@ -244,11 +536,15 @@ Started 2 of 2.</code></pre>
           <div class="questions">
             <details>
               <summary>Is curl | sh safe?</summary>
-              <p>It runs downloaded code with your permissions. Read <a href="install.sh">the script</a> first. Checksums detect corruption, but releases aren’t signed yet. Someone who replaces a binary could also replace its checksum.</p>
+              <p>It runs downloaded code with your permissions. Read <a href="install.sh">the script</a> first. The installer itself has no signature. From 0.3.0, each release binary and <code>SHA256SUMS</code> has a GitHub artifact attestation. This repository’s <code>.github/workflows/release.yml</code> signs it for the release tag through Sigstore without a long-lived key. A signature identifies the build. It can’t tell you whether the code is safe.</p>
+              <p>The installer checks the download against <code>SHA256SUMS</code> before installing to <code>~/.local/bin</code> without sudo. If you have <code>gh</code> with attestation support or <code>cosign</code> 2.4+, it also verifies the binary’s signature. A failed check stops the install. With neither tool, it warns and uses the checksum alone.</p>
+              <p>Set <code>SLEEPY_MCP_VERIFY=require</code> to require a valid signature or <code>SLEEPY_MCP_VERIFY=skip</code> to skip that check. Verification needs network access to Sigstore and works without a GitHub login. Cargo Binstall and Homebrew skip signature checks.</p>
+              <p>To <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/SECURITY.md#verifying-a-release">verify a download</a> with its bundle, replace <code>FILE</code> in both places.</p>
+              <pre><code>gh attestation verify FILE --bundle FILE.sigstore.json --repo jhammond045/sleepy-mcp</code></pre>
             </details>
             <details>
-              <summary>Does it change what my agent can do?</summary>
-              <p>No. The proxy reuses the server’s own handshake and eligible listings. Calls and reads always go to the live server. A prompt or resource read, a cursor page, a cache miss or a notification can also wake it.</p>
+              <summary>Does it cache tool results?</summary>
+              <p>No. Calls and reads always go to the live server. The proxy reuses the server’s own handshake and eligible listings. A prompt or resource read, a cursor page, a cache miss or a notification can also wake it.</p>
               <p><code>--idle-stop</code> is off by default. Leave it off for browsers, REPLs and servers that push updates. Restarts lose in-memory state and can miss subscriptions.</p>
             </details>
             <details>
@@ -272,8 +568,10 @@ Started 2 of 2.</code></pre>
               <p>Server stderr reaches the host’s MCP log. Failures shown to the model use fixed text. The optional <code>--stderr-tail</code> adds the last 600 characters, which can contain secrets. Use <code>--verbose</code> to log server starts and stops.</p>
             </details>
             <details>
-              <summary>What about HTTP or SSE servers?</summary>
-              <p>sleepy-mcp speaks stdio only. Remote entries stay untouched. Use a trusted stdio bridge such as <code>mcp-remote</code> for remote servers.</p>
+              <summary id="remote">What about remote HTTP or SSE servers?</summary>
+              <p><strong>A native URL entry</strong> connects directly. Setup leaves it alone because there’s no local server process to save memory on. We expect the client to connect and list tools each session. We didn’t measure this path.</p>
+              <p><strong>A command like <code>npx mcp-remote URL</code> or <code>mcp-proxy-for-aws</code></strong> runs a local stdio bridge. Setup wraps it and sleepy-mcp caches its listings like any other local server.</p>
+              <p>The <code>mcp-remote</code> tree used 145 MiB PSS idle. It completed the handshake, listed tools and called a tool against a local mock HTTP server. It probed OAuth discovery paths on every start.</p>
             </details>
             <details>
               <summary>Are there limits on config edits?</summary>

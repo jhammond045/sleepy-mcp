@@ -15,7 +15,7 @@ import time
 import analyze
 from isolation import HERE, PINS, ROOT, installed, locked, sandbox
 
-HOSTS = ["claude", "codex", "pi", "gemini"]
+HOSTS = ["claude", "codex", "pi", "gemini", "agy"]
 SERVERS = ["legacy", "dual", "modern", "everything"]
 
 

@@ -191,6 +191,8 @@ def admin_home(root, checks=False):
             "command": sys.executable, "args": ["-S", "-c", "import sys; sys.stderr.write('need a token\\n'); sys.exit(3)"]}}})
         put(".gemini/settings.json", {"mcpServers": {"good2": dict(server("starts"), args=["-S", FAKE, "--era", "dual"])}})
         put(".mcp.json", {"mcpServers": {"proj": server("starts-project")}}, proj)
+        put(".agents/mcp_config.json", {"mcpServers": {"proj2": server("starts-project")}}, proj)
+        put(".gemini/config/mcp_config.json", "")  # as Antigravity CLI first creates it: no servers
         return home, proj
     put(".claude.json", {"numStartups": 2, "mcpServers": {
         "fake": server("starts"), "docs": {"type": "http", "url": "https://example.invalid/mcp"},
@@ -201,6 +203,8 @@ def admin_home(root, checks=False):
         '[mcp_servers.cx.env]\nTOKEN = "x"\n\n[mcp_servers.remote]\nurl = "https://example.invalid/mcp"\n'
         % (sys.executable, FAKE))
     put(".gemini/settings.json", {"theme": "dark", "mcpServers": {"gem": server("starts")}})
+    put(".gemini/config/mcp_config.json", {"mcpServers": {"agy": dict(server("starts"), disabled=False),
+                                                          "web": {"serverUrl": "https://example.invalid/mcp"}}})
     put(".config/zed/settings.json", "// comments\n{}\n")
     put(("Library/Application Support" if sys.platform == "darwin" else ".config") + "/Code/User/mcp.json",
         {"servers": {"vs": dict(server("starts"), type="stdio")}})
@@ -208,13 +212,15 @@ def admin_home(root, checks=False):
     os.link(str(cursor), str(root / "second-name.json"))
     put(".continue/config.yaml", "name: x\n")
     put(".mcp.json", {"mcpServers": {"projsrv": server("starts-project")}}, proj)
+    put(".agents/mcp_config.json", {"mcpServers": {"agyproj": server("starts-project")}}, proj)
     return home, proj
 
 
 def admin_env(root):
     fakebin = root / "fakebin"
     fakebin.mkdir()
-    (fakebin / "ps").write_text('#!/bin/sh\necho "  7 /usr/bin/claude"\necho "  8 node /x/gemini"\n')
+    (fakebin / "ps").write_text('#!/bin/sh\necho "  7 /usr/bin/claude"\necho "  8 node /x/gemini"\n'
+                                'echo "  9 /x/.local/bin/agy -p hi"\n')
     (fakebin / "ps").chmod(0o755)
     (root / "tmp").mkdir()
     return {"HOME": str(root / "home"), "LANG": "C.UTF-8", "SLEEPY_MCP_CACHE": str(root / "cache"),
@@ -257,8 +263,9 @@ def files(root):
         for n in names:
             p = Path(dirpath) / n
             found[str(p.relative_to(root))] = (p.read_bytes().replace(str(root).encode(), b"<ROOT>"), p.stat().st_mode & 0o777)
-    p = root / "proj" / ".mcp.json"
-    found["proj/.mcp.json"] = (p.read_bytes().replace(str(root).encode(), b"<ROOT>"), p.stat().st_mode & 0o777)
+    for rel in (".mcp.json", ".agents/mcp_config.json"):
+        p = root / "proj" / rel
+        found["proj/" + rel] = (p.read_bytes().replace(str(root).encode(), b"<ROOT>"), p.stat().st_mode & 0o777)
     return found
 
 
@@ -297,6 +304,13 @@ for i, (x, y) in enumerate(zip(py_flow, rs_flow)):
 assert len(py_flow) == len(rs_flow) == 18
 assert py_flow[1][0] == 1 and "<SELF> setup --yes" in py_flow[1][1], py_flow[1]
 assert py_flow[-2] == (2, 0) and py_flow[-1] == [], py_flow[-2:]
+# Antigravity CLI's files and running process are found; Gemini CLI keeps its row, marked deprecated.
+assert re.search(r"Antigravity CLI +~/\.gemini/config/mcp_config\.json +1 +0 +1 +1 remote\n", py_flow[0][1]), py_flow[0]
+assert re.search(r"Gemini CLI \(deprecated\) +~/\.gemini/settings\.json +1 ", py_flow[0][1]), py_flow[0]
+assert "Running now (best effort): Claude Code, Antigravity CLI, Gemini CLI." in py_flow[1][1], py_flow[1]
+assert ("Not started: 2 servers from ./.mcp.json and ./.agents/mcp_config.json, project files"
+        in py_flow[14][1]), py_flow[14]
+assert re.search(r"Antigravity CLI +~/\.gemini/config/mcp_config\.json +0 +0 +0 +-\n", py_flow[14][1]), py_flow[14]
 
 # Each launcher reads what the other wrote: status sees the other launcher's file as the same
 # version (by its marker or VERSION line, without running it), and unwrap --all undoes it.
@@ -311,9 +325,10 @@ for first, second in ((PY, [binary]), ([binary], PY)):
         states = {s["name"]: (s["state"], s["launcher"] and s["launcher"]["state"])
                   for c in doc["configs"] for s in c["servers"]}
         assert {k: v for k, v in states.items() if v[0] == "wrapped"} == {
-            k: ("wrapped", "same") for k in ("fake", "snow \u2603", "nested", "cx", "gem", "vs", "projsrv")}, states
+            k: ("wrapped", "same") for k in ("fake", "snow \u2603", "nested", "cx", "agy", "gem", "vs", "projsrv",
+                                             "agyproj")}, states
         rc, out, _ = admin_run(second, root, ["unwrap", "--all"])
-        assert rc == 0 and "Unwrapped 7 servers in 5 files." in out, out
+        assert rc == 0 and "Unwrapped 9 servers in 7 files." in out, out
         back = files(root)
         for rel, (data, mode) in original.items():
             if rel.endswith(".toml") or rel.endswith(".yaml") or "zed" in rel or "cursor" in rel:

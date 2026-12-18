@@ -110,7 +110,7 @@ class Base(unittest.TestCase):
         script(fakebin / "ps", '#!/bin/sh\necho "ps $*" >> "%s"\ncat "%s" 2>/dev/null\nexit 0\n'
                % (self.root / "ps-calls", self.root / "ps-out"))
         (self.root / "ps-out").write_text("  123 /usr/bin/claude --resume\n  124 node /x/bin/gemini -p\n"
-                                          "  125 /usr/bin/vim notes\n")
+                                          "  125 /usr/bin/vim notes\n  126 /x/.local/bin/agy -p hi\n")
         self.path = [str(fakebin), os.path.dirname(sys.executable), "/usr/bin", "/bin"]
         self.env = {"HOME": str(self.home), "PATH": os.pathsep.join(self.path), "LANG": "C.UTF-8",
                     "SLEEPY_MCP_CACHE": str(self.cache), "XDG_CACHE_HOME": str(self.root / "xdg"),
@@ -155,14 +155,16 @@ class Base(unittest.TestCase):
         return entry
 
     def full_home(self):
-        """One config for every client setup knows, plus a project .mcp.json: 16 servers to wrap
-        in 15 files, 3 remote entries, 1 YAML file."""
+        """One config for every client setup knows, plus the project files .mcp.json and
+        .agents/mcp_config.json: 18 servers to wrap in 17 files, 4 remote entries, 1 YAML file."""
         s = self.server
         files = {
             ".claude.json": {"numStartups": 4, "mcpServers": {"fake": s("starts"),
                                                               "docs": {"type": "http", "url": "https://example.invalid/mcp"}},
                              "projects": {"/work/p": {"mcpServers": {"nested": s("starts")}}}},
             APP + "/Claude/claude_desktop_config.json": {"mcpServers": {"desktop": s("starts")}},
+            ".gemini/config/mcp_config.json": {"mcpServers": {"agy1": dict(s("starts"), disabled=False),
+                                                              "web": {"serverUrl": "https://example.invalid/mcp"}}},
             ".gemini/settings.json": {"theme": "dark", "mcpServers": {"gem": s("starts"),
                                                                        "far": {"httpUrl": "https://example.invalid/mcp"}}},
             ".pi/agent/mcp.json": {"mcpServers": {"pi1": s("starts")}},
@@ -185,6 +187,8 @@ class Base(unittest.TestCase):
             '[mcp_servers.cx.env]\nFAKE_MCP_STARTLOG = "%s"\n\n[mcp_servers.remote]\nurl = "https://example.invalid/mcp"\n'
             % (sys.executable, FAKE, self.root / "starts")))
         paths[".mcp.json"] = self.write(".mcp.json", {"mcpServers": {"projsrv": s("starts-project")}}, base=self.proj)
+        paths[".agents/mcp_config.json"] = self.write(".agents/mcp_config.json",
+                                                      {"mcpServers": {"agyproj": s("starts-project")}}, base=self.proj)
         self.write(".continue/config.yaml", "name: mine\n")
         return {rel: p.read_bytes() for rel, p in paths.items()}, paths
 
@@ -197,7 +201,9 @@ class Setup(Base):
         self.assertEqual((rc, err), (0, ""), out)
         for client, shown in [("Claude Code", "~/.claude.json"), ("Claude Code", ".mcp.json"),
                               ("Claude Desktop", "claude_desktop_config.json"), ("Codex CLI", "~/.codex/config.toml"),
-                              ("Gemini CLI", "~/.gemini/settings.json"), ("pi", "~/.pi/agent/mcp.json"),
+                              ("Antigravity CLI", "~/.gemini/config/mcp_config.json"),
+                              ("Antigravity CLI", "/proj/.agents/mcp_config.json"),
+                              ("Gemini CLI (deprecated)", "~/.gemini/settings.json"), ("pi", "~/.pi/agent/mcp.json"),
                               ("Cursor", "~/.cursor/mcp.json"), ("Windsurf", "~/.codeium/windsurf/mcp_config.json"),
                               ("VS Code", "Code/User/mcp.json"), ("VS Code Insiders", "Code - Insiders/User/mcp.json"),
                               ("Zed", "~/.config/zed/settings.json"), ("Cline", "cline_mcp_settings.json"),
@@ -207,10 +213,14 @@ class Setup(Base):
                             "%s %s not in the table:\n%s" % (client, shown, out))
         self.assertRegex(out, r"Claude Code\s+~/\.claude\.json\s+2\s+0\s+2\s+1 remote\n")
         self.assertRegex(out, r"Codex CLI\s+~/\.codex/config\.toml\s+1\s+0\s+1\s+1 remote\n")
+        self.assertRegex(out, r"Antigravity CLI\s+~/\.gemini/config/mcp_config\.json\s+1\s+0\s+1\s+1 remote\n")
+        self.assertRegex(out, r"Gemini CLI \(deprecated\)\s+~/\.gemini/settings\.json\s+1\s+0\s+1\s+1 remote\n")
         self.assertIn("~/.claude.json: fake, nested", out)
+        self.assertIn("~/.gemini/config/mcp_config.json: agy1", out)
+        self.assertIn("~/.gemini/config/mcp_config.json: web (remote server)", out)
         self.assertIn("~/.gemini/settings.json: far (remote server)", out)
         self.assertIn("Not editable by setup (YAML; edit by hand):\n    Continue: ~/.continue/config.yaml", out)
-        self.assertIn("Dry run: nothing changed. Run `sleepy-mcp setup` to wrap 16 servers in 15 files.", out)
+        self.assertIn("Dry run: nothing changed. Run `sleepy-mcp setup` to wrap 18 servers in 17 files.", out)
         self.assertEqual(tree(self.root), before)
 
     def test_without_a_terminal_it_changes_nothing_and_prints_the_yes_command(self):
@@ -219,7 +229,7 @@ class Setup(Base):
         rc, out, err = self.run_("setup")
         self.assertEqual(rc, 1, out + err)
         self.assertIn("Close running agent sessions first", out)
-        self.assertIn("Running now (best effort): Claude Code, Gemini CLI.", out)
+        self.assertIn("Running now (best effort): Claude Code, Antigravity CLI, Gemini CLI.", out)
         self.assertIn("No terminal to ask on; nothing changed. To go ahead without being asked, run:", out)
         line = out.splitlines()[out.splitlines().index(
             "No terminal to ask on; nothing changed. To go ahead without being asked, run:") + 1]
@@ -253,6 +263,9 @@ class Setup(Base):
                 self.assertEqual(e["args"][-3:], [sys.executable, "-S", FAKE], rel)
                 self.assertIn("FAKE_MCP_STARTLOG", e["args"], rel)
         self.assertEqual(json.loads(paths[".claude.json"].read_text())["numStartups"], 4)
+        agy = json.loads(paths[".gemini/config/mcp_config.json"].read_text())["mcpServers"]
+        self.assertIs(agy["agy1"]["disabled"], False, "client keys stay on the outer entry")
+        self.assertEqual(agy["web"], {"serverUrl": "https://example.invalid/mcp"})
         self.assertEqual(self.starts() + self.starts("starts-project"), 0, "--no-warm starts nothing")
         after = tree(self.root, skip={str(self.root / "ps-calls")})
         for args in (["setup", "--yes", "--no-warm"], ["setup", "--yes"], ["setup", "--dry-run"], ["setup"]):
@@ -378,7 +391,7 @@ class Setup(Base):
         self.assertIn("~/.config/zed/settings.json: not plain JSON (comments or trailing commas?), which setup cannot edit", out)
         self.assertIn("~/.pi/agent/mcp.json: not a regular file", out)
         self.assertRegex(out, r"Codex CLI\s+~/\.codex/config\.toml\s+0\s+0\s+0\s+-\n")
-        self.assertRegex(out, r"Gemini CLI\s+~/\.gemini/settings\.json\s+2\s+0\s+0\s+1 remote, 2 unsupported\n")
+        self.assertRegex(out, r"Gemini CLI \(deprecated\)\s+~/\.gemini/settings\.json\s+2\s+0\s+0\s+1 remote, 2 unsupported\n")
         self.assertIn("~/.gemini/settings.json: keyed (not wrapped: ", out)
         self.assertIn("~/.gemini/settings.json: odd (its command is not a non-empty string)", out)
         self.assertIn("  wrapped 1 in ~/.claude.json (backup %s.bak)" % real, out)
@@ -408,32 +421,90 @@ class Setup(Base):
         self.assertEqual(rc, 0, out)
         self.assertIn("No MCP client configs found.", out)
         self.write(".gemini/settings.json", {"theme": "dark"})
+        # Antigravity CLI creates an empty mcp_config.json on its first start: no servers, not an error.
+        self.write(".gemini/config/mcp_config.json", "")
+        self.write(".agents/mcp_config.json", " \n\t\r\n", base=self.proj)
         rc, out, _ = self.run_("setup")
         self.assertEqual(rc, 0, out)
+        self.assertRegex(out, r"Antigravity CLI\s+~/\.gemini/config/mcp_config\.json\s+0\s+0\s+0\s+-\n")
+        self.assertNotIn("Left alone", out)
         self.assertIn("Nothing to wrap: no stdio MCP servers found.", out)
         self.assertFalse((self.root / "ps-calls").exists())
+        rc, out, _ = self.run_("status")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Antigravity CLI  ~/.gemini/config/mcp_config.json: no MCP servers\n", out)
 
     def test_running_clients_are_named_and_never_signalled(self):
-        # A process whose command line starts with ".../gemini". Not a link to `sleep`: coreutils that
-        # dispatch on argv[0] (uutils, as on newer Ubuntu) refuse an unknown name and exit at once.
+        # Processes whose command lines start with ".../gemini" and ".../agy" (Antigravity CLI). Not
+        # links to `sleep`: coreutils that dispatch on argv[0] (uutils, as on newer Ubuntu) refuse an
+        # unknown name and exit at once.
         realbin = self.root / "realbin"
         realbin.mkdir()
-        if sys.platform == "darwin":  # BSD sleep ignores its name; a venv or toolcache python may re-exec
-            (realbin / "gemini").symlink_to(shutil.which("sleep"))
-            argv = [str(realbin / "gemini"), "120"]
-        else:
-            (realbin / "gemini").symlink_to(sys.executable)
-            argv = [str(realbin / "gemini"), "-c", "import time; time.sleep(120)"]
-        child = subprocess.Popen(argv, start_new_session=True)
-        self.addCleanup(child.wait)
-        self.addCleanup(child.kill)
+        children = []
+        for name in ("gemini", "agy"):
+            if sys.platform == "darwin":  # BSD sleep ignores its name; a venv or toolcache python may re-exec
+                (realbin / name).symlink_to(shutil.which("sleep"))
+                argv = [str(realbin / name), "120"]
+            else:
+                (realbin / name).symlink_to(sys.executable)
+                argv = [str(realbin / name), "-c", "import time; time.sleep(120)"]
+            child = subprocess.Popen(argv, start_new_session=True)
+            self.addCleanup(child.wait)
+            self.addCleanup(child.kill)
+            children.append(child)
         self.write(".claude.json", {"mcpServers": {"good": self.server("starts")}})
         path = os.pathsep.join(self.path[1:])  # the real ps
         rc, out, _ = self.run_("setup", "--yes", "--no-warm", env={"PATH": path})
         self.assertEqual(rc, 0, out)
-        self.assertRegex(out, r"Running now \(best effort\): .*Gemini CLI")
-        self.assertIsNone(child.poll(), "setup must never signal a client")
+        self.assertRegex(out, r"Running now \(best effort\): .*Antigravity CLI, .*Gemini CLI")
+        for child in children:
+            self.assertIsNone(child.poll(), "setup must never signal a client")
         self.assertIn(SELF, (self.home / ".claude.json").read_text())
+
+    def test_antigravity_cli_files_and_the_deprecated_gemini_cli(self):
+        """Antigravity CLI (agy) reads ~/.gemini/config/mcp_config.json and a project's
+        .agents/mcp_config.json: mcpServers with command, args and env, `serverUrl` or `url` for a
+        remote server. It never reads Gemini CLI's ~/.gemini/settings.json, which keeps its own row,
+        marked deprecated. agy writes its file 0600; the edit keeps that."""
+        agy = self.write(".gemini/config/mcp_config.json", {"mcpServers": {
+            "a1": dict(self.server("starts-a1"), disabled=False),
+            "web": {"serverUrl": "https://example.invalid/mcp", "disabled": False},
+            "web2": {"url": "https://example.invalid/mcp", "headers": {"X": "y"}}}})
+        agy.chmod(0o600)
+        self.write(".gemini/settings.json", {"mcpServers": {"g1": self.server("starts-g1")}})
+        self.write(".agents/mcp_config.json", {"mcpServers": {"p1": self.server("starts-project")}}, base=self.proj)
+        self.write(".mcp.json", {"mcpServers": {"p2": self.server("starts-project")}}, base=self.proj)
+        rc, out, err = self.run_("setup", "--dry-run")
+        self.assertEqual((rc, err), (0, ""), out)
+        self.assertIn("sleepy-mcp setup: MCP client configs under ~ (and ./.mcp.json, ./.agents/mcp_config.json)", out)
+        self.assertRegex(out, r"Antigravity CLI\s+~/\.gemini/config/mcp_config\.json\s+1\s+0\s+1\s+2 remote\n")
+        self.assertRegex(out, r"Antigravity CLI\s+\S+/proj/\.agents/mcp_config\.json\s+1\s+0\s+1\s+-\n")
+        self.assertRegex(out, r"Gemini CLI \(deprecated\)\s+~/\.gemini/settings\.json\s+1\s+0\s+1\s+-\n")
+        rc, out, err = self.run_("setup", "--yes")
+        self.assertEqual((rc, err), (0, ""), out)
+        self.assertRegex(out, r"\[\d/2\] ok    a1: started in \d")
+        self.assertRegex(out, r"\[\d/2\] ok    g1: started in \d")
+        self.assertIn("Not started: 2 servers from ./.mcp.json and ./.agents/mcp_config.json, project files "
+                      "(your agent asks before it starts project servers).", out)
+        self.assertEqual((self.starts("starts-a1"), self.starts("starts-g1"), self.starts("starts-project")), (1, 1, 0))
+        data = json.loads(agy.read_text())["mcpServers"]
+        self.assertEqual((data["a1"]["command"], data["a1"]["args"][:2]), (SELF, ["--name", "a1"]))
+        self.assertIs(data["a1"]["disabled"], False)
+        self.assertEqual(data["web"], {"serverUrl": "https://example.invalid/mcp", "disabled": False})
+        self.assertEqual(data["web2"], {"url": "https://example.invalid/mcp", "headers": {"X": "y"}})
+        self.assertEqual(agy.stat().st_mode & 0o777, 0o600)
+        self.assertIn(SELF, (self.proj / ".agents/mcp_config.json").read_text())
+        rc, out, err = self.run_("status")
+        self.assertEqual((rc, err), (0, ""), out)
+        self.assertIn("Antigravity CLI  ~/.gemini/config/mcp_config.json: 1 wrapped, 2 remote\n", out)
+        self.assertIn("Gemini CLI (deprecated)  ~/.gemini/settings.json: 1 wrapped\n", out)
+        doc = json.loads(self.run_("status", "--json")[1])
+        self.assertEqual([c["client"] for c in doc["configs"]],
+                         ["Claude Code", "Antigravity CLI", "Antigravity CLI", "Gemini CLI"])
+        rc, out, err = self.run_("unwrap", "--all")
+        self.assertEqual((rc, err), (0, ""), out)
+        self.assertIn("Unwrapped 4 servers in 4 files.", out)
+        self.assertEqual(json.loads(agy.read_text())["mcpServers"]["a1"], dict(self.server("starts-a1"), disabled=False))
 
 
 class Status(Base):
@@ -541,7 +612,7 @@ class Status(Base):
     def test_no_configs(self):
         rc, out, err = self.run_("status")
         self.assertEqual((rc, err), (0, ""))
-        self.assertIn("No MCP client configs found under ~ (or ./.mcp.json).", out)
+        self.assertIn("No MCP client configs found under ~ (or ./.mcp.json, ./.agents/mcp_config.json).", out)
         doc = json.loads(self.run_("status", "--json")[1])
         self.assertEqual((doc["configs"], doc["manual"]), ([], []))
 
@@ -560,7 +631,7 @@ class UnwrapAll(Base):
         self.assertEqual((rc, err), (0, ""), out)
         self.assertIn("Close running agent sessions first", out)
         self.assertIn("  unwrapped 2 in ~/.claude.json (backup ~/.claude.json.bak.1)", out)
-        self.assertIn("Unwrapped 16 servers in 15 files. Restart running agent sessions to use the original commands.", out)
+        self.assertIn("Unwrapped 18 servers in 17 files. Restart running agent sessions to use the original commands.", out)
         for rel, path in paths.items():
             if rel.endswith(".toml"):
                 self.assertEqual(path.read_bytes(), original[rel])
@@ -569,7 +640,7 @@ class UnwrapAll(Base):
             self.assertEqual(Path(str(path) + ".bak.1").stat().st_mode & 0o777, 0o600)
         rc, out, _ = self.run_("unwrap", "--all")
         self.assertEqual(rc, 0, out)
-        self.assertIn("Nothing to unwrap: no server in 15 config files goes through sleepy-mcp as wrap writes it.", out)
+        self.assertIn("Nothing to unwrap: no server in 17 config files goes through sleepy-mcp as wrap writes it.", out)
 
     def test_leaves_custom_entries_and_says_so(self):
         self.write(".claude.json", {"mcpServers": {"w": self.wrapped("w"),

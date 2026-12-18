@@ -3830,10 +3830,10 @@ def rewrite(files, o, undo):
     return 1 if notes else 0
 
 
-# setup, status and unwrap --all: find the MCP client configs under the user's home (and a project
-# .mcp.json in the current directory), show what sleepy-mcp would change, and change it with wrap's
-# locked, backed-up, atomic in-place edit. None of this runs in serve mode, where stdout is the MCP
-# channel. Mirrors src/setup.rs.
+# setup, status and unwrap --all: find the MCP client configs under the user's home (and the project
+# files .mcp.json and .agents/mcp_config.json in the current directory), show what sleepy-mcp would
+# change, and change it with wrap's locked, backed-up, atomic in-place edit. None of this runs in
+# serve mode, where stdout is the MCP channel. Mirrors src/setup.rs.
 
 
 # The sleepy-mcp cat (artwork in assets/logo, copied here so the launcher never reads it): the first
@@ -4042,9 +4042,16 @@ CHECK_SECS = 150  # how long one check may take (doctor's own start deadline is 
 DEFAULT_TTL = 604800
 SESSIONS = ("Close running agent sessions first: a running client can rewrite its config and undo this "
             "(Claude Code rewrites ~/.claude.json while it runs).")
-CLIENT_ORDER = ("Claude Code", "Claude Desktop", "Codex CLI", "Gemini CLI", "pi", "Cursor", "Windsurf",
-                "VS Code", "Zed")
+PROJECT_FILES = "./.mcp.json, ./.agents/mcp_config.json"  # in the current directory, as messages name them
+CLIENT_ORDER = ("Claude Code", "Claude Desktop", "Codex CLI", "Antigravity CLI", "Gemini CLI", "pi", "Cursor",
+                "Windsurf", "VS Code", "Zed")
 VERSION_HEAD = b"\x01sleepy-mcp-version="  # the Rust binary's version marker, before the version
+
+
+def client_label(client):
+    """A client's name in setup's and status's tables. Gemini CLI is deprecated (its successor is
+    Antigravity CLI, `agy`, which reads its own file); its config is still found and wrapped."""
+    return "Gemini CLI (deprecated)" if client == "Gemini CLI" else client
 
 
 def plural(n, word):
@@ -4074,24 +4081,28 @@ def setup_home():
 
 def candidates(home, cwd):
     """Every file a supported client may read, in display order, whether or not it exists:
-    (client, path, project); and the files setup cannot edit (YAML)."""
+    (client, path, project), project being a project file's name relative to the current directory
+    (else None); and the files setup cannot edit (YAML)."""
     app = os.path.join(home, "Library/Application Support") if sys.platform == "darwin" \
         else os.path.join(home, ".config")
     storage = os.path.join(app, "Code/User/globalStorage")
-    out = [("Claude Code", os.path.join(home, ".claude.json"), False),
-           ("Claude Code", os.path.join(cwd, ".mcp.json"), True),
-           ("Claude Desktop", os.path.join(app, "Claude/claude_desktop_config.json"), False),
-           ("Codex CLI", os.path.join(home, ".codex/config.toml"), False),
-           ("Gemini CLI", os.path.join(home, ".gemini/settings.json"), False),
-           ("pi", os.path.join(home, ".pi/agent/mcp.json"), False),
-           ("Cursor", os.path.join(home, ".cursor/mcp.json"), False),
-           ("Windsurf", os.path.join(home, ".codeium/windsurf/mcp_config.json"), False),
-           ("VS Code", os.path.join(app, "Code/User/mcp.json"), False),
-           ("VS Code Insiders", os.path.join(app, "Code - Insiders/User/mcp.json"), False),
-           ("Zed", os.path.join(home, ".config/zed/settings.json"), False),
-           ("Cline", os.path.join(storage, "saoudrizwan.claude-dev/settings/cline_mcp_settings.json"), False),
-           ("Roo Code", os.path.join(storage, "rooveterinaryinc.roo-cline/settings/mcp_settings.json"), False),
-           ("Kilo Code", os.path.join(storage, "kilocode.kilo-code/settings/mcp_settings.json"), False)]
+    out = [("Claude Code", os.path.join(home, ".claude.json"), None),
+           ("Claude Code", os.path.join(cwd, ".mcp.json"), "./.mcp.json"),
+           ("Claude Desktop", os.path.join(app, "Claude/claude_desktop_config.json"), None),
+           ("Codex CLI", os.path.join(home, ".codex/config.toml"), None),
+           # Antigravity CLI (agy): its own file under ~/.gemini, not Gemini CLI's settings.json.
+           ("Antigravity CLI", os.path.join(home, ".gemini/config/mcp_config.json"), None),
+           ("Antigravity CLI", os.path.join(cwd, ".agents/mcp_config.json"), "./.agents/mcp_config.json"),
+           ("Gemini CLI", os.path.join(home, ".gemini/settings.json"), None),
+           ("pi", os.path.join(home, ".pi/agent/mcp.json"), None),
+           ("Cursor", os.path.join(home, ".cursor/mcp.json"), None),
+           ("Windsurf", os.path.join(home, ".codeium/windsurf/mcp_config.json"), None),
+           ("VS Code", os.path.join(app, "Code/User/mcp.json"), None),
+           ("VS Code Insiders", os.path.join(app, "Code - Insiders/User/mcp.json"), None),
+           ("Zed", os.path.join(home, ".config/zed/settings.json"), None),
+           ("Cline", os.path.join(storage, "saoudrizwan.claude-dev/settings/cline_mcp_settings.json"), None),
+           ("Roo Code", os.path.join(storage, "rooveterinaryinc.roo-cline/settings/mcp_settings.json"), None),
+           ("Kilo Code", os.path.join(storage, "kilocode.kilo-code/settings/mcp_settings.json"), None)]
     continue_dir = os.path.join(home, ".continue/mcpServers")
     try:
         listed = sorted(n for n in os.listdir(continue_dir) if not n.startswith("."))
@@ -4100,7 +4111,7 @@ def candidates(home, cwd):
     manual = [("Continue", os.path.join(home, ".continue/config.yaml"))]
     for n in listed:
         if n.endswith(".json"):
-            out.append(("Continue", os.path.join(continue_dir, n), False))
+            out.append(("Continue", os.path.join(continue_dir, n), None))
         elif n.endswith(".yaml") or n.endswith(".yml"):
             manual.append(("Continue", os.path.join(continue_dir, n)))
     return out, [(c, p) for c, p in manual if os.path.isfile(p)]
@@ -4127,6 +4138,8 @@ def analyze(path, launcher, undo):
         raise ValueError("cannot be read: " + io_text(e)) from None
     if len(raw) > LIMIT:
         raise ValueError("config too large")
+    if not raw.strip(b" \t\n\r"):  # an empty file holds no servers: agy creates an empty mcp_config.json
+        return []
     toml = path.endswith(".toml")
     o = {"survey": [], "launcher": launcher}
     try:
@@ -4337,10 +4350,10 @@ def client_of(args):
     prog = words[0].rsplit("/", 1)[-1]
     if prog in ("node", "nodejs", "bun", "deno") and len(words) > 1:
         prog = words[1].rsplit("/", 1)[-1]
-    return {"claude": "Claude Code", "Claude": "Claude Desktop", "codex": "Codex CLI", "gemini": "Gemini CLI",
-            "pi": "pi", "cursor": "Cursor", "Cursor": "Cursor", "windsurf": "Windsurf", "Windsurf": "Windsurf",
-            "code": "VS Code", "code-insiders": "VS Code", "zed": "Zed", "zed-editor": "Zed", "zeditor": "Zed",
-            "Zed": "Zed"}.get(prog)
+    return {"claude": "Claude Code", "Claude": "Claude Desktop", "codex": "Codex CLI", "agy": "Antigravity CLI",
+            "gemini": "Gemini CLI", "pi": "pi", "cursor": "Cursor", "Cursor": "Cursor", "windsurf": "Windsurf",
+            "Windsurf": "Windsurf", "code": "VS Code", "code-insiders": "VS Code", "zed": "Zed", "zed-editor": "Zed",
+            "zeditor": "Zed", "Zed": "Zed"}.get(prog)
 
 
 def warn_sessions():
@@ -4423,7 +4436,7 @@ def setup(o):
     home = setup_home()
     launcher = wrap_launcher(o)
     banner()  # the cat, on a terminal only (stdout is setup's output for people, never MCP)
-    print("sleepy-mcp setup: MCP client configs under ~ (and ./.mcp.json)")
+    print("sleepy-mcp setup: MCP client configs under ~ (and %s)" % PROJECT_FILES)
     print()
     reports, manual = scan(home, launcher, False)
     if not reports and not manual:
@@ -4433,10 +4446,11 @@ def setup(o):
     rows = [["CLIENT", "FILE", "STDIO", "WRAPPED", "TO WRAP", "LEFT ALONE"]]
     for r in reports:
         if r["error"] is not None:
-            rows.append([r["client"], r["shown"], "-", "-", "-", "whole file"])
+            rows.append([client_label(r["client"]), r["shown"], "-", "-", "-", "whole file"])
             continue
         left = ["%d %s" % (count(r, state), state) for state in ("remote", "unsupported") if count(r, state)]
-        rows.append([r["client"], r["shown"], str(count(r, "wrapped", "stale", "custom", "unwrapped", "unsupported")),
+        rows.append([client_label(r["client"]), r["shown"],
+                     str(count(r, "wrapped", "stale", "custom", "unwrapped", "unsupported")),
                      str(count(r, "wrapped", "stale", "custom")), str(count(r, "unwrapped")),
                      ", ".join(left) if left else "-"])
     for line in columns(rows, (2, 3, 4)):
@@ -4496,7 +4510,7 @@ def setup(o):
             return 0
     # Edits finish once started: a signal is noted and acted on between files.
     signals()
-    failed, jobs, project_skipped = 0, [], 0
+    failed, jobs, project_skipped, project_files = 0, [], 0, []
     for r in todo:
         if terminated:
             break
@@ -4516,6 +4530,8 @@ def setup(o):
                 continue
             if r["project"]:
                 project_skipped += 1
+                if r["project"] not in project_files:
+                    project_files.append(r["project"])
                 continue
             job = {"name": f["name"], "args": f["args"], "env": dict(f["env"]), "cwd": home}
             if not any(j["args"] == job["args"] and j["env"] == job["env"] for j in jobs):
@@ -4544,8 +4560,10 @@ def setup(o):
                 print("A failed check changes nothing: the server may need a token or setting that only your agent "
                       "provides. It is wrapped either way.")
     if project_skipped and not o.get("no_warm") and (checked or jobs_empty):
-        print("Not started: %s from ./.mcp.json, a project file (your agent asks before it starts project servers)."
-              % plural(project_skipped, "server"))
+        files, kind = (project_files[0], "a project file") if len(project_files) == 1 \
+            else (" and ".join(project_files), "project files")
+        print("Not started: %s from %s, %s (your agent asks before it starts project servers)."
+              % (plural(project_skipped, "server"), files, kind))
     print()
     print("Done. Restart running agent sessions to use the change. Each server still starts once in a client's first "
           "session, to fill that client's cache; after that, a session starts it only when a tool needs it.")
@@ -4557,7 +4575,7 @@ def unwrap_all(o):
     default_signals()
     home = setup_home()
     launcher = wrap_launcher(o)
-    print("sleepy-mcp unwrap --all: MCP client configs under ~ (and ./.mcp.json)")
+    print("sleepy-mcp unwrap --all: MCP client configs under ~ (and %s)" % PROJECT_FILES)
     reports, _ = scan(home, launcher, True)
     todo = [r for r in reports if count(r, "wrapped")]
     custom = ["%s: %s (%s)" % (r["shown"], label(f["name"]), printable(f["note"]))
@@ -4795,10 +4813,10 @@ def render(doc, home):
         out.append("cache: none (no absolute HOME or cache directory set)")
     unwrapped = stale = missing = 0
     if not doc["configs"] and not doc["manual"]:
-        out += ["", "No MCP client configs found under ~ (or ./.mcp.json)."]
+        out += ["", "No MCP client configs found under ~ (or %s)." % PROJECT_FILES]
     for cfg in doc["configs"]:
         out.append("")
-        head = "%s  %s" % (cfg["client"], path(cfg["path"]))
+        head = "%s  %s" % (client_label(cfg["client"]), path(cfg["path"]))
         if cfg["error"] is not None:
             out.append("%s: left alone: %s" % (head, printable(cfg["error"])))
             continue

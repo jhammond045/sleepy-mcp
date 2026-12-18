@@ -9,6 +9,9 @@ from urllib.parse import urlsplit
 
 VALUE = "sleepy-check-42"
 CALL = "call_sleepy_echo"
+# Antigravity (agy) offers MCP tools lazily: read the tool's schema file, then call it via LAZY.
+READ = "read_file"
+LAZY = "call_mcp_tool"
 
 
 def offered(tools):
@@ -41,13 +44,34 @@ def choose(tools):
     return max(matches, key=lambda item: item[0])[1] if matches else None
 
 
+def lazy(body):
+    """Antigravity lists MCP tools in its system prompt and offers them through call_mcp_tool.
+
+    Returns the app data directory and the lazily loaded (server, tool) pairs."""
+    system = body.get("systemInstruction") or {}
+    parts = system.get("parts", []) if isinstance(system, dict) else []
+    text = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    block = re.search(r"<mcp_servers>(.*?)</mcp_servers>", text, re.S)
+    home = re.search(r"^App Data Directory: (/\S+)$", text, re.M)
+    pairs, server, mode = [], None, None
+    for line in (block.group(1).splitlines() if block else []):
+        if line.startswith("# "):
+            server, mode = line[2:].strip(), None
+        elif line in ("Eager:", "Lazy:"):
+            mode = line[:-1]
+        elif server and mode == "Lazy" and re.fullmatch(r"[\w.-]+", line):
+            pairs.append((server, line))
+    return (home.group(1) if home else None), pairs
+
+
 def inputs(body):
-    """Return only actual tool-result fields and the most recent user message."""
+    """Return actual tool-result fields, the most recent user message and schema reads."""
     items = body.get("messages", body.get("input", body.get("contents", [])))
     if isinstance(items, str):
-        return "", items
+        return "", items, []
     user = ""
     results = []
+    reads = []
     for msg in items:
         content = msg.get("content", msg.get("parts", []))
         if msg.get("role") == "user":
@@ -61,8 +85,10 @@ def inputs(body):
                 if part.get("type") == "tool_result":
                     results.append(part["content"])
                 if "functionResponse" in part:
-                    results.append(part["functionResponse"]["response"])
-    return "\n".join(json.dumps(r, ensure_ascii=False) for r in results), user
+                    response = part["functionResponse"]
+                    # The mock reads a lazy tool's schema itself before calling it.
+                    (reads if response.get("name") == READ else results).append(response["response"])
+    return "\n".join(json.dumps(r, ensure_ascii=False) for r in results), user, reads
 
 
 def minimal(schema):
@@ -75,9 +101,34 @@ def minimal(schema):
             "object": {}}.get(schema.get("type", "").lower(), "")
 
 
+def schema_of(reads):
+    """The JSON object a schema read returned, however the host wraps the file text."""
+    for read in reversed(reads):
+        for line in result_text(read).splitlines():
+            try:
+                found = json.loads(line[line.index("{"):])
+            except ValueError:
+                continue
+            if isinstance(found, dict):
+                return found.get("parameters") or found.get("inputSchema") or {}
+    return None
+
+
+def result_text(value):
+    if isinstance(value, dict):
+        return "\n".join(result_text(v) for v in value.values())
+    if isinstance(value, list):
+        return "\n".join(result_text(v) for v in value)
+    return value if isinstance(value, str) else ""
+
+
 def decide(body, issued):
     tools = list(offered(body.get("tools", [])))
-    result, user = inputs(body)
+    home, pairs = lazy(body)
+    result, user, reads = inputs(body)
+    names = [n for n, _, _ in tools]
+    # A lazy tool counts as offered: the model sees its name and calls it through LAZY.
+    target = choose([(s + "/" + t, {}, None) for s, t in pairs]) if home else None
     config = body.get("generationConfig", {})
     fmt = body.get("response_format", {})
     call, text = None, "OK"
@@ -87,11 +138,23 @@ def decide(body, issued):
         text = json.dumps(minimal(schema))
     elif result:
         text = "SLEEPY-DONE " + result[:80]
+    elif reads and target and LAZY in names:
+        # Second step, as a model does: call the tool with arguments from the schema it read.
+        schema = schema_of(reads)
+        found = choose([(target[0], schema, None)]) if schema is not None else None
+        if found:
+            server, tool = target[0].split("/", 1)
+            call = (LAZY, dict(ServerName=server, ToolName=tool, Arguments=found[1]), None)
+        else:
+            text = "SLEEPY-NO-SCHEMA"
     elif not issued and re.search(r"SLEEPY-HARNESS:[^:\s]+:call\b", user):
         call = choose(tools)
+        if not call and target and {READ, LAZY} <= set(names):
+            server, tool = target[0].split("/", 1)
+            call = (READ, {"Path": "%s/mcp/%s/%s.json" % (home, server, tool)}, None)
         if not call:
             text = "SLEEPY-NO-TOOL"
-    return call, text, {"tools": [n for n, _, _ in tools], "result": result,
+    return call, text, {"tools": names + [s + "/" + t for s, t in pairs], "result": result,
                         "decision": "call" if call else text.split(" ")[0]}
 
 

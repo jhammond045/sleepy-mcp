@@ -1,0 +1,126 @@
+# Publishes a GitHub release to npm: `sleepy-mcp` (a Node launcher, npm/bin/sleepy-mcp.js) and five
+# platform packages, @sleepy-mcp/<os>-<cpu>, each holding one of the release's executables. Each job
+# first checks the release the way docs/RELEASING.md does (npm/fetch-release.sh): SHA256SUMS, and
+# every file's attestation from the release workflow at exactly this tag. The SHA-256 values are
+# then baked into `sleepy-mcp`, and the launcher checks the executable against them before it
+# installs or runs it. See npm/README.md and docs/RELEASING.md (npm).
+#
+# Runs when a release is published (a prerelease goes to the `next` dist-tag, not `latest`), or by
+# hand for a published release: Actions -> npm -> Run workflow, with its tag. The packaging (npm/)
+# comes from the commit the workflow runs from: the tag for a release event, the chosen branch or
+# tag when run by hand.
+#
+# `build` has read-only permissions and no secrets: it checks the release, builds, packs and
+# smoke-tests the packages and runs `npm publish --dry-run`. `publish` checks the release and builds
+# the packages again, stops unless every tarball is byte-identical to what `build` tested, and alone
+# has id-token: write (npm provenance) and, in its last step only, the NPM_TOKEN secret. Only
+# GitHub's own actions, pinned to commit SHAs as in ci.yml.
+name: npm
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release to put on npm (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: npm-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tarballs: ${{ steps.pack.outputs.tarballs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download the release, check its checksums and signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash npm/fetch-release.sh "$TAG" "$RUNNER_TEMP/release"
+      - name: Build and pack
+        id: pack
+        run: |
+          set -euo pipefail
+          node npm/build.js --assets "$RUNNER_TEMP/release" --version "${TAG#v}" --out "$RUNNER_TEMP/npm" --pack
+          {
+            echo 'tarballs<<END_OF_TARBALLS'
+            node -e 'for (const p of require(process.argv[1])) console.log(p.name + "@" + p.version + " " + p.integrity)' \
+              "$RUNNER_TEMP/npm/packages.json"
+            echo END_OF_TARBALLS
+          } >> "$GITHUB_OUTPUT"
+      # The packed launcher and Linux x64 package, unpacked as npm would lay them out, with an empty
+      # HOME: the launcher must install the release's own executable and run it.
+      - name: Smoke test (Linux x64)
+        run: |
+          set -euo pipefail
+          s="$RUNNER_TEMP/smoke"
+          mkdir -p "$s/home" "$s/node_modules/sleepy-mcp" "$s/node_modules/@sleepy-mcp/linux-x64"
+          tarball() {
+            node -e 'console.log(require(process.argv[1]).find((p) => p.name === process.argv[2]).tarball)' \
+              "$RUNNER_TEMP/npm/packages.json" "$1"
+          }
+          tar -xzf "$(tarball sleepy-mcp)" -C "$s/node_modules/sleepy-mcp" --strip-components=1
+          tar -xzf "$(tarball @sleepy-mcp/linux-x64)" -C "$s/node_modules/@sleepy-mcp/linux-x64" --strip-components=1
+          got="$(HOME="$s/home" node "$s/node_modules/sleepy-mcp/bin/sleepy-mcp.js" --version)"
+          echo "$got"
+          test "$got" = "sleepy-mcp ${TAG#v}"
+          cmp "$s/home/.local/bin/sleepy-mcp" "$RUNNER_TEMP/release/sleepy-mcp-x86_64-unknown-linux-musl"
+      - name: npm publish --dry-run
+        run: node npm/publish.js "$RUNNER_TEMP/npm" --dry-run
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - name: Download the release, check its checksums and signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash npm/fetch-release.sh "$TAG" "$RUNNER_TEMP/release"
+      - name: Build and pack, as tested
+        env:
+          TESTED: ${{ needs.build.outputs.tarballs }}
+        run: |
+          set -euo pipefail
+          node npm/build.js --assets "$RUNNER_TEMP/release" --version "${TAG#v}" --out "$RUNNER_TEMP/npm" --pack
+          node -e 'for (const p of require(process.argv[1])) console.log(p.name + "@" + p.version + " " + p.integrity)' \
+            "$RUNNER_TEMP/npm/packages.json" > "$RUNNER_TEMP/tarballs.txt"
+          if ! printf '%s\n' "$TESTED" | diff - "$RUNNER_TEMP/tarballs.txt"; then
+            echo "::error::these tarballs differ from the ones the build job tested (a new Node or npm in between?); run the workflow again"
+            exit 1
+          fi
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::the NPM_TOKEN repository secret is not set (see docs/RELEASING.md, npm)"
+            exit 1
+          fi
+          node npm/publish.js "$RUNNER_TEMP/npm"

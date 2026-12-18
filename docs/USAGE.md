@@ -2,6 +2,25 @@
 
 The reference for everything the [README](../README.md) only summarizes: setting up client configs, client configurations, rewriting configs, how each kind of request is handled, the cache, idle stop, manifests and the trust boundary. Known gaps are in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md).
 
+## Ask your agent to install sleepy-mcp
+
+Paste this into a coding agent on Linux or macOS. The [README](../README.md#quickstart) also covers manual installation.
+
+```text
+Install sleepy-mcp for me. Never use sudo or paste secrets.
+In a fresh temporary directory, download and read the installer before running it.
+curl -fsSLO https://jhammond045.github.io/sleepy-mcp/install.sh
+Install to ~/.local/bin. With gh or cosign 2.4+, run SLEEPY_MCP_VERIFY=require sh install.sh --no-setup.
+Stop if verification fails. If neither tool is available, ask before using sh install.sh --no-setup.
+Use the installed binary for all steps. Stay outside projects unless I explicitly ask to include one.
+Leave .mcp.json and .agents/mcp_config.json alone unless I specifically approve them.
+Remind me to close other agent sessions first. Setup edits client configs and names running clients it detects.
+Run sleepy-mcp setup --dry-run and show me the plan. Wait for my explicit approval before wrapping or editing any config.
+Only after I confirm, run sleepy-mcp setup for the approved plan. Ask before starting servers for the optional check.
+Run sleepy-mcp status and report the result. Explain how to undo with sleepy-mcp unwrap --all and where to find backups beside each edited file.
+If anything is unexpected, check https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md and https://github.com/jhammond045/sleepy-mcp/blob/main/README.md.
+```
+
 ## Command line
 
 ```text
@@ -34,14 +53,15 @@ sleepy-mcp --name files -- npx -y @modelcontextprotocol/server-filesystem /absol
 
 ### Where setup looks
 
-Under your home directory (`APP` is `~/Library/Application Support` on macOS and `~/.config` elsewhere), plus `.mcp.json` in the current directory:
+Under your home directory (`APP` is `~/Library/Application Support` on macOS and `~/.config` elsewhere), plus the project files `.mcp.json` and `.agents/mcp_config.json` in the current directory:
 
 | Client | File |
 | --- | --- |
 | Claude Code | `~/.claude.json` (including its `projects.*.mcpServers`), `./.mcp.json` |
 | Claude Desktop | `APP/Claude/claude_desktop_config.json` |
 | Codex CLI | `~/.codex/config.toml` |
-| Gemini CLI | `~/.gemini/settings.json` |
+| Antigravity CLI (`agy`) | `~/.gemini/config/mcp_config.json`, `./.agents/mcp_config.json` |
+| Gemini CLI (deprecated) | `~/.gemini/settings.json` |
 | pi | `~/.pi/agent/mcp.json` |
 | Cursor | `~/.cursor/mcp.json` |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
@@ -50,15 +70,29 @@ Under your home directory (`APP` is `~/Library/Application Support` on macOS and
 | Cline, Roo Code, Kilo Code | their `mcp_settings.json` under `APP/Code/User/globalStorage/` |
 | Continue | `~/.continue/mcpServers/*.json` |
 
-Configs elsewhere are not found: a project's `.cursor/mcp.json` or `.vscode/mcp.json`, a Codex home moved with `CODEX_HOME`, a Claude config moved with `CLAUDE_CONFIG_DIR`. Wrap those with `wrap FILE --in-place`.
+An empty file counts as one without servers (Antigravity CLI creates an empty `mcp_config.json` when it first starts).
+
+Gemini CLI is deprecated; its successor, Antigravity CLI, reads only its own `mcp_config.json`, not Gemini CLI's `settings.json`. setup still finds and wraps both, and marks Gemini CLI `(deprecated)` in its table and in `status` (`status --json` keeps the plain name).
+
+Configs elsewhere are not found: a project's `.cursor/mcp.json` or `.vscode/mcp.json`, Antigravity plugin servers in `~/.gemini/config/plugins/*/mcp_config.json`, a Codex home moved with `CODEX_HOME`, a Claude config moved with `CLAUDE_CONFIG_DIR`. Wrap those with `wrap FILE --in-place`.
+
+### Remote servers and local bridges
+
+Look at how the client reaches the server.
+
+* **Native HTTP or SSE.** An entry with a URL field starts no local server process. Setup leaves it alone, so sleepy-mcp can’t save local server memory there. We expect the client to connect and request the tool list in each session. We didn’t measure that path.
+* **A local stdio bridge.** A command such as `npx mcp-remote URL` or `mcp-proxy-for-aws` runs on your computer. Setup wraps the command even when an argument is a URL. A warm cache can answer listings without starting the bridge.
+
+In the [bridge benchmark](../benchmarks/results.md), `npx -y mcp-remote URL` used 145 MiB PSS idle for the local process tree. It completed the handshake, `tools/list` and a tool call against a mock HTTP server on the same machine. It probed OAuth discovery paths on every start, even though the mock required no login. We didn’t test a live service or the AWS bridge.
 
 ### What setup leaves alone
 
-Each one is listed with the reason, and nothing in it changes:
-* remote servers (a URL or a non-stdio transport);
-* entries whose environment comes from a file (`envFile`), or whose command or arguments are not plain strings;
-* entries that already run sleepy-mcp in a shape `wrap` did not write (for example `sleepy-mcp serve NAME`);
-* whole files it cannot edit safely: JSON with comments or trailing commas (Zed's settings often have them), a hard-linked file, a file owned by another user, a file it cannot read;
+Setup gives a reason for each item it skips.
+
+* Native URL entries and other non-stdio transports (listed as `remote`).
+* Entries with an environment file (`envFile`) or commands or arguments other than plain strings.
+* Entries that already run sleepy-mcp in a form `wrap` didn’t write, such as `sleepy-mcp serve NAME`.
+* Files it can’t edit safely, including JSON with comments or trailing commas, hard-linked files, files owned by another user and unreadable files.
 * Continue's YAML files, which it lists for you to edit by hand.
 
 ### Running it
@@ -73,7 +107,7 @@ sleepy-mcp setup --yes       # no question (scripts)
 * **The question.** setup asks once: `Wrap N servers in M files? [y/N]`. It asks on the terminal even when stdin is a pipe (as in `curl ... | sh`), through `/dev/tty`. With no terminal at all it changes nothing, prints the exact `setup --yes` command and exits 1.
 * **The edits.** Each file is edited in place with a private backup beside it (`NAME.bak`, then `NAME.bak.1`, …); the backup's path is printed. A symlinked config is edited at its real path. setup is idempotent: run it again and it finds nothing to wrap.
 * **The launcher.** Configs name the launcher that ran setup: a `sleepy-mcp` on `PATH` that leads to it through links, if there is one (so Homebrew's `/opt/homebrew/bin/sleepy-mcp` is written, not the versioned Cellar path behind it, and an upgrade keeps configs working), otherwise its own file (the Python launcher: its script). Another `sleepy-mcp` on `PATH` is not used. `--launcher PATH` names another. `wrap` follows the same rule.
-* **The server check.** After editing, setup offers to start each newly wrapped server once (`[Y/n]`; automatic with `--yes`; never with `--no-warm`). This is `doctor --no-cache` with the entry's arguments and environment (a Codex entry's `env` table included, its TOML strings read as Codex reads them), three at a time, at most 150 s each, with a line per server as it finishes. It shows that each server starts and downloads its `npx` or `uvx` packages. A failure (often a token or setting that only your agent provides) is reported and changes nothing. The check does not fill the cache your agents use, because the cache is per client: each client's first session still starts each server once. Servers from `./.mcp.json` are never started, since your agent asks before it starts project servers.
+* **The server check.** After editing, setup offers to start each newly wrapped server once (`[Y/n]`; automatic with `--yes`; never with `--no-warm`). This is `doctor --no-cache` with the entry's arguments and environment (a Codex entry's `env` table included, its TOML strings read as Codex reads them), three at a time, at most 150 s each, with a line per server as it finishes. It shows that each server starts and downloads its `npx` or `uvx` packages. A failure (often a token or setting that only your agent provides) is reported and changes nothing. The check does not fill the cache your agents use, because the cache is per client: each client's first session still starts each server once. Servers from the project files `./.mcp.json` and `./.agents/mcp_config.json` are never started, since your agent asks before it starts project servers.
 * **Exit status.** 0 when done, when there is nothing to do or when you answer no; 1 with no terminal and no `--yes`, or when an edit failed; 2 for a wrong option; 130 when interrupted.
 
 ### status
@@ -104,11 +138,11 @@ Restores every entry in the exact shape `wrap` writes, in every file setup finds
 
 ## Client configurations
 
-The simplest route is `sleepy-mcp setup` (above), or `sleepy-mcp wrap FILE` (below) for one file. Both write these entries for you. The examples follow each client's config format. Claude Code, Codex CLI, Gemini CLI and pi were run for real (see [COMPATIBILITY.md](COMPATIBILITY.md)); the desktop applications and IDEs were not. Substitute real absolute paths. Keep your existing environment, input references, working directory, approvals and timeouts.
+The simplest route is `sleepy-mcp setup` (above), or `sleepy-mcp wrap FILE` (below) for one file. Both write these entries for you. The examples follow each client's config format. Claude Code, Codex CLI, Antigravity CLI, Gemini CLI and pi were run for real (see [COMPATIBILITY.md](COMPATIBILITY.md)); the desktop applications and IDEs were not. Substitute real absolute paths. Keep your existing environment, input references, working directory, approvals and timeouts.
 
-### Claude Code, Gemini CLI, pi, Claude Desktop, Cursor, Windsurf, Cline and Roo
+### Claude Code, Antigravity CLI, Gemini CLI, pi, Claude Desktop, Cursor, Windsurf, Cline and Roo
 
-For a [Claude Code project](https://code.claude.com/docs/en/mcp), use `.mcp.json` (user-scope servers live in `~/.claude.json`). Use the same `mcpServers` entry in Gemini CLI's `~/.gemini/settings.json`, pi's `~/.pi/agent/mcp.json`, Claude Desktop's JSON, Cursor's `.cursor/mcp.json`, the Windsurf MCP JSON, or [Cline's MCP settings](https://docs.cline.bot/mcp/configuring-mcp-servers). Keep client-specific keys such as `disabled` and `alwaysAllow` on the outer entry.
+For a [Claude Code project](https://code.claude.com/docs/en/mcp), use `.mcp.json` (user-scope servers live in `~/.claude.json`). Use the same `mcpServers` entry in [Antigravity CLI's](https://antigravity.google/docs/mcp) `~/.gemini/config/mcp_config.json` (or a project's `.agents/mcp_config.json`), the deprecated Gemini CLI's `~/.gemini/settings.json`, pi's `~/.pi/agent/mcp.json`, Claude Desktop's JSON, Cursor's `.cursor/mcp.json`, the Windsurf MCP JSON, or [Cline's MCP settings](https://docs.cline.bot/mcp/configuring-mcp-servers). Keep client-specific keys such as `disabled`, `alwaysAllow`, and Antigravity's `disabledTools`, `tools` and `timeoutSeconds`, on the outer entry. `agy mcp add NAME -- /absolute/bin/sleepy-mcp --name NAME -- COMMAND ARGS...` writes the same entry (with `-e KEY=VALUE`, also pass `--cache-key-env KEY` after `--name NAME`, as wrap does). `agy mcp add`, `enable` and `disable` leave a wrapped entry's command and arguments as they are.
 
 ```json
 {
@@ -174,7 +208,7 @@ sleepy-mcp wrap ~/.codex/config.toml --in-place
 ```
 
 - Each wrapped entry gets `--cache-key-env` for every environment key it sets: the `env` block, a nested `command.env` and Codex `env_vars`. A changed token or profile in the host config then never serves another identity's cached listings. Only a hash of the values enters the cache key. An entry whose environment comes from a file (`envFile`, `env_file`) cannot be keyed: it is left unwrapped with a note, and the command exits 1. Wrapping an already wrapped entry adds keys for new environment entries.
-- JSON support includes the maps above, Claude's `projects.*.mcpServers`, a bare name map, a definition list and a single object. Remote entries with a URL or a non-stdio transport stay untouched. Only string commands and string argument arrays are eligible.
+- JSON support includes the maps above, Claude's `projects.*.mcpServers`, a bare name map, a definition list and a single object. Native URL entries and other non-stdio transports stay untouched. Commands that run [stdio bridges](#remote-servers-and-local-bridges) are eligible. Only string commands and string argument arrays are eligible.
 - `--launcher PATH` overrides the discovered program. Repeat that option when unwrapping a custom executable name. `--only` and `--skip` take comma-separated names. Idle, timeout, cache and diagnostic flags can be embedded in the wrapped args.
 - Preview is the default and may show secrets. An in-place change follows symlinks to the real file and edits it there, under a lock beside it (`.NAME.sleepy-mcp.lock`).
   - **Backup.** It first writes a private (0600) backup beside the real file: `NAME.bak`, or `NAME.bak.1`, `.2`, … if that exists. A backup never replaces or aliases another file, and its path is printed. Backups accumulate, so remove old ones when you no longer need them.

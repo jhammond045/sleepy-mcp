@@ -13,14 +13,22 @@
 #      macOS Apple silicon or Intel;
 #   2. downloads it and SHA256SUMS from the GitHub release (the latest, or --version vX.Y.Z);
 #   3. checks the binary's SHA-256 against SHA256SUMS and refuses to install on any mismatch;
-#   4. puts it in ~/.local/bin (SLEEPY_MCP_INSTALL_DIR), replacing an older copy in one step.
-#      No sudo, and nothing is written outside that directory;
-#   5. with a terminal, offers to run `sleepy-mcp setup`, which shows what it would change in
+#   4. if the GitHub CLI (gh) or cosign is installed, checks the binary's signature with it,
+#      before running anything: its Sigstore bundle (FILE.sigstore.json, from the same release)
+#      must show that the release workflow of jhammond045/sleepy-mcp built it for a v* tag (for
+#      the tag --version names, when given). It refuses to install when the check fails, and
+#      says so when there is nothing to check with. It never downloads a verifier;
+#   5. puts it in ~/.local/bin (SLEEPY_MCP_INSTALL_DIR), replacing an older copy in one step.
+#      No sudo, and nothing is written outside that directory (gh or cosign may update their own
+#      Sigstore cache);
+#   6. with a terminal, offers to run `sleepy-mcp setup`, which shows what it would change in
 #      your MCP client configs and asks before changing anything.
 #
-# What the checksum proves: that the download arrived intact and matches the release's
-# SHA256SUMS. It does NOT prove who published the release: the checksum comes from the same
-# place as the binary, and releases are not signed yet.
+# What the checks prove: the checksum, that the download arrived intact and matches the
+# release's SHA256SUMS. On its own it does NOT prove who published the release: the checksum
+# comes from the same place as the binary. The signature does: it is a GitHub artifact
+# attestation, signed through Sigstore with a certificate issued only for the GitHub identity
+# of the repository's release workflow, so it checks out only for a file that workflow built.
 #
 # Options:     --version vX.Y.Z   install that release instead of the latest
 #              --no-setup         do not offer to run `sleepy-mcp setup`
@@ -32,8 +40,13 @@
 #                  https://github.com/jhammond045/sleepy-mcp/releases); a mirror must serve
 #                  latest/download/FILE and download/vX.Y.Z/FILE. https only (plain http only
 #                  for 127.0.0.1 and localhost).
+#              SLEEPY_MCP_VERIFY        the signature check: auto (the default) checks it when gh
+#                  or cosign is installed; require refuses to install without a passing check;
+#                  skip relies on the checksum alone.
 # Needs: uname, curl or wget, sha256sum or shasum, awk, mkdir, mktemp, chmod, mv, rm.
-# The logo also uses stty and sleep when they are there.
+# The logo also uses stty and sleep when they are there. The signature check uses gh (with
+# `gh attestation`) or else cosign 2.4 or later when one is installed; both need to reach
+# Sigstore over the network.
 #
 # Everything below runs from main, called on the last line inside braces: a download that is
 # cut short anywhere defines functions at most, and runs nothing (an unclosed { is a syntax
@@ -195,8 +208,10 @@ usage: sh install.sh [--version vX.Y.Z] [--no-setup] [--uninstall] [--help]
 
 Installs to ~/.local/bin (SLEEPY_MCP_INSTALL_DIR). Downloads come from
 https://github.com/jhammond045/sleepy-mcp/releases (SLEEPY_MCP_BASE_URL) and are checked
-against the release's SHA256SUMS. That detects a corrupted download; it does not prove who
-published the release (releases are not signed yet).
+against the release's SHA256SUMS, which detects a corrupted download. When the GitHub CLI (gh)
+or cosign is installed, the binary's signature is checked too, which proves that the release
+workflow of jhammond045/sleepy-mcp built it. SLEEPY_MCP_VERIFY=require refuses to install
+without that check; SLEEPY_MCP_VERIFY=skip leaves it out.
 EOF
 }
 
@@ -281,6 +296,62 @@ sha256() {
 		sha256sum "$1" | awk '{ print $1 }'
 	else
 		shasum -a 256 "$1" | awk '{ print $1 }'
+	fi
+}
+
+# cosign_bundle_flag: what this cosign needs to read the release's Sigstore bundles: the flag
+# --new-bundle-format (cosign 2.4 to 2.x, which list it), nothing (3 and later, where it is the
+# default and no longer listed), or it fails (older, which cannot read them).
+cosign_bundle_flag() {
+	cb_help=$(cosign verify-blob-attestation --help 2>&1) || return 1
+	case "$cb_help" in
+	*--new-bundle-format*) echo --new-bundle-format ;;
+	*)
+		cb_version=$(cosign version 2>/dev/null | awk '$1 == "GitVersion:" { print $2 }') || return 1
+		case "$cb_version" in
+		v[3-9].* | v[1-9][0-9]*) ;;
+		*) return 1 ;;
+		esac
+		;;
+	esac
+}
+
+# The tool that checks signatures here: gh if it has `gh attestation`, else a cosign that reads
+# Sigstore bundles. Fails when there is neither.
+pick_verifier() {
+	if command -v gh >/dev/null 2>&1 &&
+		GH_NO_UPDATE_NOTIFIER=1 gh attestation verify --help 2>&1 | grep -q -e --cert-identity-regex; then
+		echo gh
+	elif command -v cosign >/dev/null 2>&1 && cosign_bundle_flag >/dev/null; then
+		echo cosign
+	else
+		return 1
+	fi
+}
+
+# verify_signature FILE BUNDLE TOOL TAG: does the Sigstore bundle show that the release workflow
+# of jhammond045/sleepy-mcp built FILE for the tag TAG (for any v* tag when TAG is empty)? Checked
+# with TOOL (gh or cosign), which says why not. GH_HOST is set because the signer is on
+# github.com, whatever host gh is set up for.
+verify_signature() {
+	if [ -n "$4" ]; then
+		vs_exact=true
+		vs_identity=https://github.com/jhammond045/sleepy-mcp/.github/workflows/release.yml@refs/tags/$4
+	else
+		vs_exact=false
+		vs_identity='^https://github\.com/jhammond045/sleepy-mcp/\.github/workflows/release\.yml@refs/tags/v[0-9]'
+	fi
+	if [ "$3" = gh ]; then
+		if [ "$vs_exact" = true ]; then vs_flag=--cert-identity; else vs_flag=--cert-identity-regex; fi
+		GH_HOST=github.com GH_NO_UPDATE_NOTIFIER=1 GH_PROMPT_DISABLED=1 \
+			gh attestation verify "$1" --bundle "$2" --repo jhammond045/sleepy-mcp "$vs_flag" "$vs_identity"
+	else
+		if [ "$vs_exact" = true ]; then vs_flag=--certificate-identity; else vs_flag=--certificate-identity-regexp; fi
+		vs_format=$(cosign_bundle_flag) || return 1
+		cosign verify-blob-attestation --bundle "$2" ${vs_format:+"$vs_format"} \
+			--type https://slsa.dev/provenance/v1 \
+			--certificate-oidc-issuer https://token.actions.githubusercontent.com \
+			"$vs_flag" "$vs_identity" "$1"
 	fi
 }
 
@@ -415,22 +486,35 @@ main() {
 	else
 		from=$base/latest/download
 	fi
+	verify=${SLEEPY_MCP_VERIFY:-auto}
+	case "$verify" in
+	auto | require | skip) ;;
+	*) die "SLEEPY_MCP_VERIFY must be auto, require or skip, not: $verify" ;;
+	esac
 
 	target=$(detect_target) || die "no prebuilt binary for $(uname -s 2>/dev/null) $(uname -m 2>/dev/null). Build it from source with \`cargo install --locked sleepy-mcp\`, or use the single-file Python launcher (python/sleepy_mcp.py in the repository)."
 	sha256_tool >/dev/null || die "need sha256sum or shasum to verify the download; nothing was installed"
+	verifier=
+	if [ "$verify" != skip ]; then
+		verifier=$(pick_verifier) || verifier=
+		[ -n "$verifier" ] || [ "$verify" != require ] ||
+			die "SLEEPY_MCP_VERIFY=require, but there is nothing here to check the signature with: install the GitHub CLI (gh) or cosign (2.4 or later). Nothing was installed."
+	fi
 	asset=sleepy-mcp-$target
 	dest=$dir/sleepy-mcp
 	[ ! -d "$dest" ] || die "$dest is a directory; not touching it"
 
 	mkdir -p "$dir" || die "cannot create $dir"
-	# Both downloads stay in the install directory, so the final rename is atomic.
+	# The downloads stay in the install directory, so the final rename is atomic. The signature
+	# bundle gets a directory of its own, as gh wants its name to end in .json.
 	sums=$(mktemp "$dir/.sleepy-mcp-sums.XXXXXX") || die "cannot write in $dir"
 	tmp=$(mktemp "$dir/.sleepy-mcp-new.XXXXXX") || {
 		rm -f "$sums"
 		die "cannot write in $dir"
 	}
-	trap 'rm -f "$sums" "$tmp"' EXIT
-	trap 'rm -f "$sums" "$tmp"; exit 130' INT TERM HUP
+	sigdir=
+	trap 'rm -f "$sums" "$tmp"; [ -z "$sigdir" ] || rm -rf "$sigdir"' EXIT
+	trap 'rm -f "$sums" "$tmp"; [ -z "$sigdir" ] || rm -rf "$sigdir"; exit 130' INT TERM HUP
 
 	say "Downloading $asset ($from)"
 	fetch "$from/SHA256SUMS" "$sums" ||
@@ -447,6 +531,21 @@ main() {
 	actual=$(sha256 "$tmp")
 	[ "$actual" = "$expected" ] ||
 		die "checksum mismatch for $asset (expected $expected, got $actual). Nothing was installed. Try again; if it happens again, please report it."
+	# The signature, before the binary runs for the first time (--version below).
+	if [ -n "$verifier" ]; then
+		sigdir=$(mktemp -d "$dir/.sleepy-mcp-sig.XXXXXX") || {
+			sigdir=
+			die "cannot write in $dir"
+		}
+		fetch "$from/$asset.sigstore.json" "$sigdir/$asset.sigstore.json" ||
+			die "could not download $from/$asset.sigstore.json, the signature of $asset, so it cannot be checked. Nothing was installed."
+		if sig_out=$(verify_signature "$tmp" "$sigdir/$asset.sigstore.json" "$verifier" "$version" 2>&1); then
+			signed="and $verifier verified its signature: the release workflow of jhammond045/sleepy-mcp built it for ${version:-a release tag}."
+		else
+			say "$sig_out"
+			die "$verifier could not verify the signature of $asset (above): either it was not built by the release workflow of jhammond045/sleepy-mcp for ${version:-a release tag}, or $verifier could not reach Sigstore. Nothing was installed. If you have network access and it fails again, do not install this file by hand; please report it."
+		fi
+	fi
 	chmod 755 "$tmp"
 	got=$("$tmp" --version 2>/dev/null) || die "the downloaded binary does not run here. Nothing was installed."
 	case "$got" in
@@ -455,10 +554,17 @@ main() {
 	esac
 	mv -f "$tmp" "$dest" || die "cannot replace $dest"
 	rm -f "$sums"
+	[ -z "$sigdir" ] || rm -rf "$sigdir"
 	trap - EXIT INT TERM HUP
 
 	say "Installed $got to $dest"
-	say "Its SHA-256 matches the release's SHA256SUMS. That detects a corrupted download; it does not prove who published the release (releases are not signed yet)."
+	if [ -n "$verifier" ]; then
+		say "Its SHA-256 matches the release's SHA256SUMS, $signed"
+	elif [ "$verify" = skip ]; then
+		say "Signature not checked (SLEEPY_MCP_VERIFY=skip): the SHA-256 match detects a corrupted download, but does not prove who published the release."
+	else
+		say "Signature not checked (no gh or cosign here): the SHA-256 match detects a corrupted download, but does not prove who published the release. Install the GitHub CLI (gh) or cosign and run this again to check it."
+	fi
 	path_hint "$dir"
 	say ""
 	if [ "$setup" = 0 ]; then

@@ -1,6 +1,6 @@
-//! `setup`, `status` and `unwrap --all`: find the MCP client configs under the user's home (and a
-//! project `.mcp.json` in the current directory), show what sleepy-mcp would change, and change it
-//! with wrap's locked, backed-up, atomic in-place edit. None of this runs in serve mode, where
+//! `setup`, `status` and `unwrap --all`: find the MCP client configs under the user's home (and the
+//! project files `.mcp.json` and `.agents/mcp_config.json` in the current directory), show what
+//! sleepy-mcp would change, and change it with wrap's locked, backed-up, atomic in-place edit. None of this runs in serve mode, where
 //! stdout is the MCP channel.
 use crate::{cache, config, transport, wrap, Opts};
 use serde_json::{json, Value};
@@ -23,10 +23,13 @@ const CHECK_SECS: u64 = 150;
 const DEFAULT_TTL: u64 = 604800;
 const SESSIONS: &str = "Close running agent sessions first: a running client can rewrite its \
 config and undo this (Claude Code rewrites ~/.claude.json while it runs).";
-const ORDER: [&str; 9] = [
+/// The project files setup looks for in the current directory, as messages name them.
+const PROJECT_FILES: &str = "./.mcp.json, ./.agents/mcp_config.json";
+const ORDER: [&str; 10] = [
     "Claude Code",
     "Claude Desktop",
     "Codex CLI",
+    "Antigravity CLI",
     "Gemini CLI",
     "pi",
     "Cursor",
@@ -35,11 +38,12 @@ const ORDER: [&str; 9] = [
     "Zed",
 ];
 
-/// A config file a client reads, and whether it is a project file (from the current directory).
+/// A config file a client reads and, for a project file (from the current directory), its name
+/// relative to that directory.
 struct Candidate {
     client: &'static str,
     path: PathBuf,
-    project: bool,
+    project: Option<&'static str>,
 }
 
 /// A discovered file: what wrap found in it, or why the whole file is left alone.
@@ -47,7 +51,7 @@ struct Report {
     client: &'static str,
     path: PathBuf,
     shown: String,
-    project: bool,
+    project: Option<&'static str>,
     error: Option<String>,
     found: Vec<wrap::Found>,
 }
@@ -65,6 +69,16 @@ impl Report {
             .filter(|f| f.state == state)
             .map(|f| transport::label(&f.name))
             .collect()
+    }
+}
+
+/// A client's name in setup's and status's tables. Gemini CLI is deprecated (its successor is
+/// Antigravity CLI, `agy`, which reads its own file); its config is still found and wrapped.
+fn client_label(client: &str) -> String {
+    if client == "Gemini CLI" {
+        "Gemini CLI (deprecated)".into()
+    } else {
+        client.into()
     }
 }
 
@@ -109,50 +123,61 @@ fn candidates(home: &Path, cwd: &Path) -> (Vec<Candidate>, Vec<(&'static str, Pa
     };
     let storage = app.join("Code/User/globalStorage");
     let mut out = vec![];
-    let mut add = |client, path: PathBuf, project| {
+    let mut add = |client, path: PathBuf, project: Option<&'static str>| {
         out.push(Candidate {
             client,
             path,
             project,
         })
     };
-    add("Claude Code", home.join(".claude.json"), false);
-    add("Claude Code", cwd.join(".mcp.json"), true);
+    add("Claude Code", home.join(".claude.json"), None);
+    add("Claude Code", cwd.join(".mcp.json"), Some("./.mcp.json"));
     add(
         "Claude Desktop",
         app.join("Claude/claude_desktop_config.json"),
-        false,
+        None,
     );
-    add("Codex CLI", home.join(".codex/config.toml"), false);
-    add("Gemini CLI", home.join(".gemini/settings.json"), false);
-    add("pi", home.join(".pi/agent/mcp.json"), false);
-    add("Cursor", home.join(".cursor/mcp.json"), false);
+    add("Codex CLI", home.join(".codex/config.toml"), None);
+    // Antigravity CLI (agy): its own file under ~/.gemini, not Gemini CLI's settings.json.
+    add(
+        "Antigravity CLI",
+        home.join(".gemini/config/mcp_config.json"),
+        None,
+    );
+    add(
+        "Antigravity CLI",
+        cwd.join(".agents/mcp_config.json"),
+        Some("./.agents/mcp_config.json"),
+    );
+    add("Gemini CLI", home.join(".gemini/settings.json"), None);
+    add("pi", home.join(".pi/agent/mcp.json"), None);
+    add("Cursor", home.join(".cursor/mcp.json"), None);
     add(
         "Windsurf",
         home.join(".codeium/windsurf/mcp_config.json"),
-        false,
+        None,
     );
-    add("VS Code", app.join("Code/User/mcp.json"), false);
+    add("VS Code", app.join("Code/User/mcp.json"), None);
     add(
         "VS Code Insiders",
         app.join("Code - Insiders/User/mcp.json"),
-        false,
+        None,
     );
-    add("Zed", home.join(".config/zed/settings.json"), false);
+    add("Zed", home.join(".config/zed/settings.json"), None);
     add(
         "Cline",
         storage.join("saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
-        false,
+        None,
     );
     add(
         "Roo Code",
         storage.join("rooveterinaryinc.roo-cline/settings/mcp_settings.json"),
-        false,
+        None,
     );
     add(
         "Kilo Code",
         storage.join("kilocode.kilo-code/settings/mcp_settings.json"),
-        false,
+        None,
     );
     let continue_dir = home.join(".continue/mcpServers");
     let mut listed: Vec<String> = fs::read_dir(&continue_dir)
@@ -167,7 +192,7 @@ fn candidates(home: &Path, cwd: &Path) -> (Vec<Candidate>, Vec<(&'static str, Pa
     let mut manual = vec![("Continue", home.join(".continue/config.yaml"))];
     for n in listed {
         if n.ends_with(".json") {
-            add("Continue", continue_dir.join(&n), false);
+            add("Continue", continue_dir.join(&n), None);
         } else if n.ends_with(".yaml") || n.ends_with(".yml") {
             manual.push(("Continue", continue_dir.join(&n)));
         }
@@ -200,6 +225,13 @@ fn analyze(path: &Path, launcher: &str, undo: bool) -> Result<Vec<wrap::Found>, 
         .map_err(unreadable)?;
     if raw.len() > crate::LIMIT {
         return Err("config too large".into());
+    }
+    // An empty file holds no servers: Antigravity CLI creates an empty mcp_config.json.
+    if raw
+        .iter()
+        .all(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'))
+    {
+        return Ok(vec![]);
     }
     let toml = path.to_string_lossy().ends_with(".toml");
     let o = Opts {
@@ -475,6 +507,7 @@ fn client_of(args: &str) -> Option<&'static str> {
         "claude" => "Claude Code",
         "Claude" => "Claude Desktop",
         "codex" => "Codex CLI",
+        "agy" => "Antigravity CLI",
         "gemini" => "Gemini CLI",
         "pi" => "pi",
         "cursor" | "Cursor" => "Cursor",
@@ -621,7 +654,7 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
     let launcher = wrap::launcher(o);
     // The cat, on a terminal only (stdout is setup's output for people, never MCP).
     crate::logo::banner();
-    println!("sleepy-mcp setup: MCP client configs under ~ (and ./.mcp.json)");
+    println!("sleepy-mcp setup: MCP client configs under ~ (and {PROJECT_FILES})");
     println!();
     let (reports, manual) = scan(&home, &launcher, false);
     if reports.is_empty() && manual.is_empty() {
@@ -639,7 +672,7 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
     for r in &reports {
         if r.error.is_some() {
             rows.push(vec![
-                r.client.into(),
+                client_label(r.client),
                 r.shown.clone(),
                 "-".into(),
                 "-".into(),
@@ -656,7 +689,7 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
             }
         }
         rows.push(vec![
-            r.client.into(),
+            client_label(r.client),
             r.shown.clone(),
             r.count(&["wrapped", "stale", "custom", "unwrapped", "unsupported"])
                 .to_string(),
@@ -777,6 +810,7 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
     let mut failed = 0;
     let mut jobs = vec![];
     let mut project_skipped = 0;
+    let mut project_files: Vec<&str> = vec![];
     for r in &todo {
         if transport::terminated() {
             break;
@@ -796,8 +830,11 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
                 };
                 println!("  {did} in {} (backup {})", r.shown, shown(&backup, &home));
                 for f in r.found.iter().filter(|f| f.state == "unwrapped") {
-                    if r.project {
+                    if let Some(file) = r.project {
                         project_skipped += 1;
+                        if !project_files.contains(&file) {
+                            project_files.push(file);
+                        }
                         continue;
                     }
                     let job = Job {
@@ -871,8 +908,12 @@ pub fn setup(o: &Opts) -> Result<i32, String> {
         }
     }
     if project_skipped > 0 && !o.no_warm && (checked || jobs_empty) {
+        let (files, kind) = match project_files.as_slice() {
+            [one] => (one.to_string(), "a project file"),
+            many => (many.join(" and "), "project files"),
+        };
         println!(
-            "Not started: {} from ./.mcp.json, a project file (your agent asks before it starts project servers).",
+            "Not started: {} from {files}, {kind} (your agent asks before it starts project servers).",
             plural(project_skipped, "server")
         );
     }
@@ -886,7 +927,7 @@ pub fn unwrap_all(o: &Opts) -> Result<i32, String> {
     default_signals();
     let home = home()?;
     let launcher = wrap::launcher(o);
-    println!("sleepy-mcp unwrap --all: MCP client configs under ~ (and ./.mcp.json)");
+    println!("sleepy-mcp unwrap --all: MCP client configs under ~ (and {PROJECT_FILES})");
     let (reports, _) = scan(&home, &launcher, true);
     let todo: Vec<&Report> = reports
         .iter()
@@ -1225,11 +1266,17 @@ fn render(doc: &Value, home: &str) -> Vec<String> {
     let (mut unwrapped, mut stale, mut missing) = (0, 0, 0);
     if configs.is_empty() && doc["manual"].as_array().is_none_or(Vec::is_empty) {
         out.push(String::new());
-        out.push("No MCP client configs found under ~ (or ./.mcp.json).".into());
+        out.push(format!(
+            "No MCP client configs found under ~ (or {PROJECT_FILES})."
+        ));
     }
     for cfg in &configs {
         out.push(String::new());
-        let head = format!("{}  {}", s(&cfg["client"]), path(&cfg["path"]));
+        let head = format!(
+            "{}  {}",
+            client_label(&s(&cfg["client"])),
+            path(&cfg["path"])
+        );
         if !cfg["error"].is_null() {
             out.push(format!(
                 "{head}: left alone: {}",
@@ -1406,6 +1453,13 @@ mod tests {
             client_of("node /home/u/.npm/bin/gemini -p x"),
             Some("Gemini CLI")
         );
+        assert_eq!(
+            client_of("/home/u/.local/bin/agy -p x"),
+            Some("Antigravity CLI")
+        );
+        assert_eq!(client_of("agy server run"), Some("Antigravity CLI"));
+        assert_eq!(client_label("Gemini CLI"), "Gemini CLI (deprecated)");
+        assert_eq!(client_label("Antigravity CLI"), "Antigravity CLI");
         assert_eq!(
             client_of("/Applications/Visual Studio Code.app/Contents/MacOS/Electron"),
             Some("VS Code")

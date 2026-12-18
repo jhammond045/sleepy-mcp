@@ -1,20 +1,38 @@
-# Tag builds: a v* tag whose version matches both launchers and passes the tests natively on Linux
-# and macOS builds five executables and a SHA256SUMS manifest as workflow artifacts. Nothing is
-# published, signed or released here, and no job has a write permission or a secret: the maintainer
-# downloads the artifacts, checks them and creates the GitHub release (see docs/RELEASING.md).
-# Before adding any publishing step: protect v* tags, sign or attest the manifest (or each binary)
-# against repository, commit and workflow identity, and keep the publishing permission in its own job.
-# Actions are pinned to commit SHAs (see ci.yml for how they were resolved and how to update them).
+# Tag builds. A vX.Y.Z tag whose version matches both launchers and passes the tests natively on
+# Linux and macOS builds five executables and a SHA256SUMS manifest, attests each of those six files
+# (SLSA build provenance, signed keylessly through Sigstore with the GitHub OIDC identity of this
+# workflow run: no key, no secret), and creates a DRAFT GitHub release with the six files and one
+# Sigstore bundle per file. The maintainer checks the draft and publishes it by hand (see
+# docs/RELEASING.md). Nothing here publishes a release, moves a tag or uploads anywhere else.
+#
+# Run by hand (workflow_dispatch) it is a dry run from any branch: the same tests, builds and
+# manifest as workflow artifacts, and never a release. With `attest` checked it also rehearses the
+# signing: the attestations it makes name the branch, so neither install.sh nor the verification
+# commands in docs/RELEASING.md accept them (they want a v* tag).
+#
+# Permissions are per job and the default stays read-only: only `attest` can request an OIDC token
+# and write attestations, only `release` can write repository contents (the draft). Neither runs
+# code from the repository; they handle the files the jobs before them built.
+# Actions are pinned to commit SHAs (see ci.yml for how they were resolved and how to update them);
+# actions/attest-build-provenance v4.2.2 was resolved the same way on 2026-12-18 (it wraps
+# actions/attest, pinned by SHA inside it).
 name: release
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      attest:
+        description: "Rehearse the signing too (attestations naming this branch; never a release)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
   RUST_TOOLCHAIN: 1.100.1
 jobs:
   # A tag builds nothing until its version matches both launchers and the tests pass natively.
+  # A dry run only checks that the two launchers agree.
   verify:
     strategy:
       fail-fast: true
@@ -37,12 +55,17 @@ jobs:
       - name: Tag matches the Rust and Python versions
         run: |
           set -euo pipefail
-          want="${GITHUB_REF_NAME#v}"
           rust="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
           python="$(python3 python/sleepy_mcp.py --version | awk '{print $NF}')"
-          echo "tag $want, Cargo.toml $rust, python launcher $python"
-          test "$want" = "$rust"
-          test "$want" = "$python"
+          echo "$GITHUB_EVENT_NAME of $GITHUB_REF: Cargo.toml $rust, python launcher $python"
+          if [ "$rust" != "$python" ]; then
+            echo "::error::Cargo.toml says $rust, the Python launcher $python"
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != "refs/tags/v$rust" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME does not match version $rust in Cargo.toml"
+            exit 1
+          fi
       - run: cargo test --locked
       - run: cargo build --release --locked
       - run: SLEEPY_MCP_BIN='' python3 tests/test_conformance.py
@@ -123,3 +146,184 @@ jobs:
           name: SHA256SUMS
           path: SHA256SUMS
           if-no-files-found: error
+  # Attests each executable and SHA256SUMS on its own, so each gets its own Sigstore bundle: the
+  # action signs one attestation for all the subjects it is given at once. The certificate names
+  # this repository, this workflow file, the ref and the commit; Sigstore issues it for the job's
+  # GitHub OIDC token. The attestations are also stored in the repository (gh attestation verify
+  # without --bundle finds them there). Tag pushes, and dry runs with `attest` from a branch only.
+  attest:
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.attest && !startsWith(github.ref, 'refs/tags/'))
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # the OIDC token that Sigstore's signing certificate is issued for
+      attestations: write # store the attestations in the repository
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Collect the files and check them against SHA256SUMS
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp artifacts/sleepy-mcp-*/sleepy-mcp-* artifacts/SHA256SUMS/SHA256SUMS dist/
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          test "$(find . -type f | wc -l)" -eq 6
+      - id: linux-x86_64
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/sleepy-mcp-x86_64-unknown-linux-musl
+      - id: linux-aarch64
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/sleepy-mcp-aarch64-unknown-linux-musl
+      - id: macos-aarch64
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/sleepy-mcp-aarch64-apple-darwin
+      - id: macos-x86_64
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/sleepy-mcp-x86_64-apple-darwin
+      - id: windows-x86_64
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/sleepy-mcp-x86_64-pc-windows-msvc.exe
+      - id: sums
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/SHA256SUMS
+      - name: One Sigstore bundle per file
+        env:
+          LINUX_X86_64: ${{ steps.linux-x86_64.outputs.bundle-path }}
+          LINUX_AARCH64: ${{ steps.linux-aarch64.outputs.bundle-path }}
+          MACOS_AARCH64: ${{ steps.macos-aarch64.outputs.bundle-path }}
+          MACOS_X86_64: ${{ steps.macos-x86_64.outputs.bundle-path }}
+          WINDOWS_X86_64: ${{ steps.windows-x86_64.outputs.bundle-path }}
+          SUMS: ${{ steps.sums.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          mkdir bundles
+          # Each step attested one file, so its output holds exactly one bundle (one JSON line).
+          save() {
+            test "$(wc -l < "$1")" -eq 1
+            jq -e '.mediaType | startswith("application/vnd.dev.sigstore.bundle")' "$1" > /dev/null
+            cp "$1" "bundles/$2.sigstore.json"
+          }
+          save "$LINUX_X86_64" sleepy-mcp-x86_64-unknown-linux-musl
+          save "$LINUX_AARCH64" sleepy-mcp-aarch64-unknown-linux-musl
+          save "$MACOS_AARCH64" sleepy-mcp-aarch64-apple-darwin
+          save "$MACOS_X86_64" sleepy-mcp-x86_64-apple-darwin
+          save "$WINDOWS_X86_64" sleepy-mcp-x86_64-pc-windows-msvc.exe
+          save "$SUMS" SHA256SUMS
+          ls -l bundles
+      - name: Verify each bundle as a user would
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          signer="https://github.com/$REPO/.github/workflows/release.yml@$REF"
+          for f in dist/*; do
+            gh attestation verify "$f" --bundle "bundles/${f#dist/}.sigstore.json" --repo "$REPO" \
+              --cert-identity "$signer" --source-ref "$REF" --source-digest "$SHA" --deny-self-hosted-runners
+            echo "verified ${f#dist/}"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sigstore-bundles
+          path: bundles/
+          if-no-files-found: error
+  # Checks every file again the way a user would, then creates the release as a draft for the
+  # maintainer to check and publish. It never publishes, and it refuses to touch an existing release.
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the draft release and upload its files
+    steps:
+      # For CHANGELOG.md and Cargo.toml only: nothing from the checkout runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Check the checksums and verify every signature
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp artifacts/sleepy-mcp-*/sleepy-mcp-* artifacts/SHA256SUMS/SHA256SUMS \
+            artifacts/sigstore-bundles/*.sigstore.json release/
+          cd release
+          sha256sum --check --strict SHA256SUMS
+          signer="https://github.com/$REPO/.github/workflows/release.yml@$REF"
+          for f in sleepy-mcp-* SHA256SUMS; do
+            case "$f" in *.sigstore.json) continue ;; esac
+            gh attestation verify "$f" --bundle "$f.sigstore.json" --repo "$REPO" --cert-identity "$signer" \
+              --source-ref "$REF" --source-digest "$SHA" --deny-self-hosted-runners
+            echo "verified $f"
+          done
+          test "$(find . -type f | wc -l)" -eq 12
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          rust="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [ "$version" != "$rust" ]; then
+            echo "::error::the tag $TAG does not match version $rust in Cargo.toml"
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::a release for $TAG exists already. Delete the draft to make it again; a published release stays."
+            exit 1
+          fi
+          awk -v v="$version" '/^## /{if (found) exit; if ($2 == v) found=1} found' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no entry for $version"
+            exit 1
+          fi
+          case "$(head -n 1 notes.md)" in
+          *unreleased*) echo "::warning::the CHANGELOG entry for $version still says unreleased; edit the draft's notes" ;;
+          esac
+          sed -e "s|@TAG@|$TAG|g" -e "s|@REPO@|$GH_REPO|g" >> notes.md <<'EOF'
+
+          ---
+
+          **Install** on Linux or macOS:
+
+              curl -fsSL https://jhammond045.github.io/sleepy-mcp/install.sh | sh
+
+          The installer checks the download against `SHA256SUMS` and, when the GitHub CLI (`gh`) or `cosign` is installed, its signature.
+
+          **Verify by hand.** Each file has a Sigstore bundle, `FILE.sigstore.json`: a GitHub artifact attestation (SLSA build provenance) signed for the release workflow of @REPO@ at @TAG@.
+
+              sha256sum -c SHA256SUMS --ignore-missing
+              gh attestation verify sleepy-mcp-x86_64-unknown-linux-musl \
+                --bundle sleepy-mcp-x86_64-unknown-linux-musl.sigstore.json --repo @REPO@ \
+                --cert-identity https://github.com/@REPO@/.github/workflows/release.yml@refs/tags/@TAG@
+
+          The Windows build is experimental: built, never run natively. The macOS builds are not notarized: a file downloaded with a web browser is quarantined, and after checking it you can clear that with `xattr -d com.apple.quarantine FILE`.
+          EOF
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          cd release
+          gh release create "$TAG" --draft --verify-tag --prerelease="$prerelease" \
+            --title "sleepy-mcp $version" --notes-file ../notes.md sleepy-mcp-* SHA256SUMS SHA256SUMS.sigstore.json
+          gh release view "$TAG" --json isDraft,assets --jq '"draft: \(.isDraft)", (.assets[].name)'

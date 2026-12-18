@@ -23,14 +23,20 @@ The following SDK runs used each launcher separately. The TS column uses the off
 | Filesystem 2.4.3 (dual-era) | Verified list and list_allowed_directories in a scratch directory | Verified list and list_allowed_directories | Reasoned only |
 | FastMCP from Python mcp 1.30.0 | Verified list and echo | Verified list and echo | Reasoned only |
 | mcp-server-time 2026.12.5 via uvx | Verified list and get_current_time | Verified list and get_current_time | Reasoned only |
-| mcp-remote | Reasoned stdio bridge only | Reasoned stdio bridge only | Reasoned stdio bridge only |
+| mcp-remote | No SDK run | No SDK run | No Inspector run |
+
+**Local bridge, verified separately.** In the [stdio benchmark](../benchmarks/results.md), `npx -y mcp-remote URL` completed the handshake, listed tools and called a tool through sleepy-mcp against a local mock HTTP server. The bridge probed OAuth discovery paths each time it started. Its idle process tree used 145 MiB PSS directly (median of five runs), excluding the mock. No live service or login was tested.
+
+**Native URLs, reasoned.** A client connecting directly over HTTP or SSE has no local server process for sleepy-mcp to wrap. The client still needs to connect and request listings each session. The benchmark didn’t measure that traffic.
 
 | Host | Config or transport evidence | Application runtime |
 | --- | --- | --- |
 | [Claude Code](https://code.claude.com/docs/en/mcp) | Verified project and top-level JSON | Verified 2.1.348 (`claude -p --model haiku`) with the Rust launcher. Third review: server-everything 2.4.1 (dual-era) and the modern-only, dual-era and legacy-only fake servers. A prompt discovery reply keeps the host in the 2026 era. The [slow discovery review](history/REVIEW-gpt-6.3-r2.md) also verified a cold probe timeout against server-everything, followed by reuse of the host's legacy catalog. Starts: 1 cold, 0 warm without a tool call, 1 warm with a call, the call succeeding. One listen acknowledgement per session. Second review: roots relay, server-filesystem 2.4.3 and a hard kill with no orphans |
 | Claude Desktop, [Cursor](https://cursor.com/docs/context/mcp), Windsurf | Verified common mcpServers fixture and synthetic Desktop and Windsurf round trips | Reasoned only |
 | [Cline](https://docs.cline.bot/mcp/configuring-mcp-servers), Roo, Kilo | Verified preservation of disabled and nested env, synthetic Roo and Kilo round trips including alwaysAllow | Reasoned only |
-| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), pi | JSON mcpServers, direct tool exposure for pi | Verified with a local mock in the automated matrix below |
+| [Antigravity CLI](https://antigravity.google/docs/mcp) (`agy`) | Verified `~/.gemini/config/mcp_config.json` and a project's `.agents/mcp_config.json` (mcpServers; `serverUrl` or `url` is remote) in setup fixtures. With agy 1.6.0 itself, in a sandbox: `agy mcp list` shows a wrapped entry, sessions leave the wrapped file byte-identical, and `agy mcp add` and `agy mcp disable` keep it (and its 0600 mode) | Verified 1.6.0 (`agy -p --no-server`) with a local mock in the automated matrix below. It speaks 2026-07-28 (`server/discover`, then `tools/list` and `subscriptions/listen`) and falls back to `initialize` for a legacy-only server. It starts every configured server at session start, including for a project file. Starts: 1 cold, 0 warm without a call, 1 warm with a call |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) (deprecated; succeeded by Antigravity CLI) | JSON mcpServers | Verified 0.73.0 with a local mock in the automated matrix below. Its known limitations are unchanged |
+| pi | JSON mcpServers, direct tool exposure | Verified with a local mock in the automated matrix below |
 | [Codex CLI](https://developers.openai.com/codex/mcp/) | Verified simple TOML tables, comments, environment subtable, inline env tables and refusal of multiline args | Verified 0.177.4 (`codex exec`) with the Rust launcher against server-everything 2.4.1 and the modern-only, dual-era and legacy-only fake servers. Codex stays in the 2026 era (legacy only for the legacy-only server), with `progressToken` list requests and tool calls. Starts: 1 cold, 0 warm without a call, 1 warm with a call. Raise the host startup budget for cold downloads |
 | [VS Code/Copilot](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration) | Verified servers map and SSE exclusion. Input references are retained by design | Reasoned only |
 | [Zed](https://zed.dev/docs/ai/mcp) | Verified nested context_servers.command.path and flat command JSON | Reasoned only |
@@ -41,7 +47,7 @@ The following SDK runs used each launcher separately. The TS column uses the off
 
 **Verified (ran it), 2026-12-17.** [Runner](../tests/harness/README.md) with real Linux CLIs and a loopback mock model. The release launcher and server-everything 2.4.1 ran from local installations. All other servers are the named eras of `tests/fake_server.py`. Each repetition starts with a fresh home and cache. Counts give real server starts for cold text, warm text and warm echo. A pass requires 1/0/1, matching tool lists, one upstream call, the right tool result returned to the model, the final answer, clean exits and enforced isolation. See the [review](history/REVIEW-harness-m1.md) for traces and caveats.
 
-This table is the **post-replay** run. Every row had five fresh repetitions with the same counts. All 240 sessions passed containment and shutdown checks, including all 160 server exits. The listen column counts requests and acknowledgements per session. Everything is dual-era. Claude's second discovery follows its listen. Repeated tools listings on cold connections followed tool-change notifications.
+This table is the **post-replay** run (the Antigravity CLI rows come from a later run, described below the table). Every row had five fresh repetitions with the same counts. The 240 sessions of the first four hosts passed containment and shutdown checks, including all 160 server exits. The listen column counts requests and acknowledgements per session. Everything is dual-era. Claude's second discovery follows its listen. Repeated tools listings on cold connections followed tool-change notifications.
 
 <!-- harness:begin -->
 | Host | Server | Opening sequence | Era | Cold lists | Listen / ack | Starts | Echo | Pass |
@@ -62,9 +68,17 @@ This table is the **post-replay** run. Every row had five fresh repetitions with
 | pi 1.10.0 | fake dual | initialize | legacy | tools | 0/0 | 1/0/1 | 5/5 | 5/5 |
 | pi 1.10.0 | fake modern-only | initialize → discover | 2026 | tools | 1/1 | **2/0/1** | 5/5 | 0/5 |
 | pi 1.10.0 | Everything 2.4.1 | initialize | legacy | tools ×2 | 0/0 | 1/0/1 | 5/5 | 5/5 |
+| Antigravity CLI 1.6.0 | fake legacy | discover → initialize | legacy | tools | 0/0 | 1/0/1 | 5/5 | 5/5 |
+| Antigravity CLI 1.6.0 | fake dual | discover → listen | 2026 | tools | 1/1 | 1/0/1 | 5/5 | 5/5 |
+| Antigravity CLI 1.6.0 | fake modern-only | discover → listen | 2026 | tools | 1/1 | 1/0/1 | 5/5 | 5/5 |
+| Antigravity CLI 1.6.0 | Everything 2.4.1 | discover → listen (rejected cold) | 2026 | tools | 1/0 cold, 1/1 warm | 1/0/1 | 5/5 | **0/5** |
 <!-- harness:end -->
 
-**Two strict failures remain.** pi's first legacy handshake on a modern-only server still costs a separate process. Replaying the rejection improved its baseline 2/1/2 to 2/0/1 with all echoes correct. Gemini never tried discovery after the rejection. Its 1/1/1 became 1/0/0 because warm sessions fail locally. The [before and after traces](history/REVIEW-harness-m1.md) explain the counts. The full repeat preceded the final TTL invalidation correction. Five fresh repetitions of each affected row on the final build reproduced these results.
+**Antigravity CLI rows: verified (ran it), 2026-12-18**, in a separate run with the same runner, the Rust release launcher and five fresh repetitions per row: 60 sessions, all isolated and cleanly shut down, 40 server starts and 40 clean server exits. agy ran in Gemini API key mode (`modelProvider: "gemini"`, a dummy `GEMINI_API_KEY`, `GOOGLE_GEMINI_BASE_URL` at the loopback mock), the only mode without a Google sign-in. agy offers MCP tools lazily: the model reads the tool's schema file, then calls it through `call_mcp_tool`, which the mock does too. Its discovery and listing `_meta` hold only the protocol version, client info and capabilities. Per-conversation values appear only in `tools/call`, which always reaches the server. It sends `notifications/roots/list_changed` at varying points around discovery.
+
+**Two strict failures remain** among the first four hosts. pi's first legacy handshake on a modern-only server still costs a separate process. Replaying the rejection improved its baseline 2/1/2 to 2/0/1 with all echoes correct. Gemini never tried discovery after the rejection. Its 1/1/1 became 1/0/0 because warm sessions fail locally. The [before and after traces](history/REVIEW-harness-m1.md) explain the counts. The full repeat preceded the final TTL invalidation correction. Five fresh repetitions of each affected row on the final build reproduced these results.
+
+**Antigravity CLI with Everything fails one strict check, and not because of sleepy-mcp.** Starts (1/0/1) and the echo are correct in every repetition. In the cold session, Everything 2.4.1 answers agy's `subscriptions/listen` with `-32601 Method not found`, so the host gets no acknowledgement. Without sleepy-mcp, agy gets the same error from the server. A direct probe shows why: agy sends an unversioned `notifications/roots/list_changed` before the discovery reply. After that notification, Everything answers listen with `-32601`; without it, Everything acknowledges. In warm sessions, the proxy acknowledges the parked listen locally. When a tool call starts the server, the proxy opens the stream on the new connection before anything else, and Everything acknowledges it. The dual-era and modern-only fake servers acknowledge agy's listen in every phase.
 
 ### After the security hardening
 
@@ -76,6 +90,9 @@ This table is the **post-replay** run. Every row had five fresh repetitions with
 | Codex 0.177.4 | 1/0/1 | 1/0/1 |
 | Gemini CLI 0.73.0 | **1/1/1** | 1/0/1 |
 | pi 1.10.0 | 1/0/1 | 1/0/1 |
+| Antigravity CLI 1.6.0 | 1/0/1 | 1/0/1 |
+
+The Antigravity CLI row was added on 2026-12-18 (Rust launcher: five repetitions; Python launcher: three). Everything still fails its cold listen check, as above.
 
 **Load loop.** A separate driver on the same isolation ran 15 trials with the Rust launcher in front of server-everything 2.4.1:
 - each trial used a fresh home, project and cache;
@@ -89,9 +106,9 @@ All 15 trials gave 1/0/0 starts, with no isolation, shutdown, listen or answer e
 
 | Change | Who pays | Cost | Evidence |
 | --- | --- | --- | --- |
-| Legacy resource listings are never persisted (H2) | Legacy-era hosts that list resources (Gemini CLI) with servers that advertise resources | One server start in **every** session, including sessions without a tool call. Gemini CLI 0.73.0 with Everything 2.4.1: warm starts 0 → 1 (3/3 before, 3/3 after). Median warm session 1.79 s → 2.44 s with the server installed locally. A cold `npx` download adds its own time | Verified, harness before/after on the same machine |
+| Legacy resource listings are never persisted (H2) | Legacy-era hosts that list resources (Gemini CLI) with servers that advertise resources. Antigravity CLI lists only tools in a session (verified) | One server start in **every** session, including sessions without a tool call. Gemini CLI 0.73.0 with Everything 2.4.1: warm starts 0 → 1 (3/3 before, 3/3 after). Median warm session 1.79 s → 2.44 s with the server installed locally. A cold `npx` download adds its own time | Verified, harness before/after on the same machine |
 | 2026 resource listings persist only when `public` with a positive `ttlMs` (H2) | 2026-era hosts that list resources, with servers that mark them private or give no lifetime | One start per session that lists resources | Reasoned. Claude Code with Everything 2.4.1 is unaffected (1/0/1): Everything marks them public |
-| The whole `_meta` is in the 2026 key, and legacy listings with extra `_meta` bypass the cache (H2) | Hosts that put a per-session value (a trace or session ID) in `_meta` | A cache miss in every session | Reasoned. Claude Code, Codex, Gemini CLI and pi are unaffected (rows above) |
+| The whole `_meta` is in the 2026 key, and legacy listings with extra `_meta` bypass the cache (H2) | Hosts that put a per-session value (a trace or session ID) in `_meta` | A cache miss in every session | Reasoned. Claude Code, Codex, Gemini CLI, pi and Antigravity CLI are unaffected (rows above) |
 | Era markers are per client and expire: legacy 24 h, rejection 1 h (H3) | 2026-era hosts with a legacy-only server, and pi with a modern-only server | One start per client profile after the marker expires, at most once a day (legacy) or once an hour (rejection) | Reasoned from the TTLs |
 | Identity includes an interpreter's script and small executables' digests (M2) | Anyone whose launcher or script changes | One start after the change, as for any cache miss | Reasoned |
 | A refused or timed-out refresh invalidates the entry (M4) | Servers that fail a refresh | The next session starts the server | Reasoned |
@@ -113,7 +130,7 @@ The Python increase comes from compiling a larger script at startup: the script 
 
 ## Known limitations
 
-Gemini CLI with a modern-only server, pi's extra first start, Gemini's per-session start for servers with resources and every other known gap are collected, with what to do about each, in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md).
+Gemini CLI with a modern-only server, pi's extra first start, Gemini's per-session start for servers with resources and every other known gap are collected, with what to do about each, in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md). Gemini CLI is deprecated in favour of Antigravity CLI (`agy`), which reads its own file and has neither Gemini CLI limitation: it negotiates 2026-07-28 with a modern-only server and does not list resources in a session.
 
 ## macOS native verification
 
@@ -147,7 +164,9 @@ Gemini CLI with a modern-only server, pi's extra first start, Gemini's per-sessi
 | Windows x86_64 MSVC | Reasoned draft workflow | Reasoned only |
 | Python | Verified 3.8.20 and 3.14.10 on Linux: release preparation ran every suite under both, with both launchers (under 3.8 one TOML check is skipped because it needs `tomllib`). Apple's 3.9.6 and Homebrew 3.15.3 on macOS for the round-2 tree | Verified on Linux and macOS, experimental on Windows |
 
-**Idle memory by platform** (warm cache, server stopped): about 1 MiB for the Linux x86-64 musl build, 3 MiB for the Linux glibc build, 2.6 MiB for Rust on macOS arm64, and 26 to 34 MiB for the Python fallback (28 MiB with Python 3.14 on Linux; 26 and 34 MiB with Python 3.9 and 3.15 on macOS). The roughly 1 MiB figure applies only to the static Linux musl build.
+**Idle memory per server.** The [five-run Linux benchmark](../benchmarks/results.md) sampled the whole process tree 3 seconds after the handshake and tool list. PSS splits shared pages among processes. Median PSS was 119–164 MiB for `npx -y` (both Node processes, including `npm exec`), 104 MiB for `uvx` and about 1.5 MiB for sleepy-mcp 0.3.0 (glibc) with a warm cache. Summing RSS counts shared pages repeatedly and gives 196–235 MiB for the `npx` trees. The linked tables list all server and runtime versions.
+
+**Earlier launcher RSS by platform** (warm cache, server stopped): about 1 MiB for the Linux x86-64 musl build, 3 MiB for the Linux glibc build, 2.6 MiB for Rust on macOS arm64, and 26 to 34 MiB for the Python fallback (28 MiB with Python 3.14 on Linux; 26 and 34 MiB with Python 3.9 and 3.15 on macOS). The roughly 1 MiB figure applies only to the static Linux musl build.
 
 **Windows remains experimental** (review finding L7). These gaps are known and untested:
 * **Batch shims (`.cmd`, `.bat`).** They are refused when any argument holds a listed shell metacharacter, but command-interpreter parsing is not fully covered by that list. Prefer a native executable or an explicit interpreter.
@@ -157,4 +176,4 @@ Gemini CLI with a modern-only server, pi's extra first start, Gemini's per-sessi
 * **No locks.** Cold starts are not coalesced, record merges take no directory lock and replace a record without checking that it is the one they read, and concurrent in-place edits are not serialized. The lock-open retry and the lock identity check of round 2 are POSIX only.
 * **Native evidence.** The job-object layout and the shim handling have only been type-checked, with no native runtime test.
 
-HTTP, SSE and LSP framing are outside this stdio proxy. The host owns user approval, server configuration, OAuth and executable trust. Servers can change behavior based on data the proxy cannot see. Read the [cache and process limits](DESIGN.md) before enabling restart or sharing a cache directory.
+The proxy speaks stdio to a server or a local bridge. It doesn’t handle HTTP, SSE or LSP framing itself. The host owns user approval, server configuration, OAuth and executable trust. Servers can change behavior based on data the proxy cannot see. Read the [cache and process limits](DESIGN.md) before enabling restart or sharing a cache directory.

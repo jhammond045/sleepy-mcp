@@ -80,7 +80,7 @@ def session(log, cfg, status, adapter):
             errors.append("unexpected upstream tool or arguments")
     if not listings or "echo" not in listings[-1]["tools"]:
         errors.append("missing echo listing")
-    if cfg["tier"] == "session" and cfg["host"] in ("claude", "pi") and any(
+    if cfg["tier"] == "session" and cfg["host"] in ("claude", "pi", "agy") and any(
             m["method"] == "tools/list" and m["version"] == "2026-07-28" for m in sent) and not listens:
         errors.append("missing listen")
     if listens != acks or len(listens) > 1:
@@ -131,7 +131,7 @@ def reanalyze(root):
     for index, row in enumerate(report["cases"]):
         case = root / row["id"]
         cfg = json.loads((case / "case.json").read_text())
-        if cfg["host"] not in ("claude", "codex", "pi", "gemini"):
+        if cfg["host"] not in ("claude", "codex", "pi", "gemini", "agy"):
             raise ValueError("unknown host")
         adapter = importlib.import_module("adapters." + cfg["host"]).Adapter()
         sessions = {}

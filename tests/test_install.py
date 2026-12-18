@@ -6,7 +6,9 @@ SLEEPY_INSTALL_SH=/path/to/dash (or busybox sh, ...) runs the installer under an
 Nothing here touches the network beyond 127.0.0.1, or any file outside a temporary directory:
 HOME, the install directory, TMPDIR and the fake release all live under it, and PATH holds only
 a fixed set of tools plus fakes (uname, sysctl, wget) that read their answers from the
-environment."""
+environment. The signature tests add stand-ins for gh and cosign that check a fake bundle (the
+file's SHA-256 and the identity that "signed" it) the way the real tools check a Sigstore bundle;
+no real verifier, credential or Sigstore service is involved."""
 import functools
 import hashlib
 import http.server
@@ -14,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import shutil
 import signal
@@ -45,6 +48,9 @@ TARGETS = {
 }
 ALL = sorted(set(TARGETS.values())) + ["x86_64-pc-windows-msvc"]
 LATEST, OLD = "0.3.0", "0.2.0"
+NAME = "sleepy-mcp-x86_64-unknown-linux-musl"  # the binary for the default fake Linux x86-64
+SIGNER = "https://github.com/jhammond045/sleepy-mcp/.github/workflows/release.yml"
+ANY_TAG = r"^https://github\.com/jhammond045/sleepy-mcp/\.github/workflows/release\.yml@refs/tags/v[0-9]"
 
 # Real tools the installer and the fakes may run; everything else is absent from PATH.
 TOOLS = ["sh", "curl", "awk", "mkdir", "mktemp", "chmod", "mv", "rm", "cat", "grep",
@@ -52,6 +58,7 @@ TOOLS = ["sh", "curl", "awk", "mkdir", "mktemp", "chmod", "mv", "rm", "cat", "gr
 
 FAKE_BINARY = """#!/bin/sh
 # fake sleepy-mcp {version} for {target}
+[ -z "${{FAKE_RAN:-}}" ] || echo "$*" >> "$FAKE_RAN"
 case "$1" in
 --version) [ -z "${{FAKE_BAD_VERSION:-}}" ] || {{ echo "$FAKE_BAD_VERSION"; exit 0; }}
   echo "sleepy-mcp {version}" ;;
@@ -92,6 +99,94 @@ except Exception:
 open(out, "wb").write(data)
 ' "$@"
 """
+
+# Stand-in for `gh attestation verify` and `cosign verify-blob-attestation`. A bundle here is JSON
+# naming a file's SHA-256 ("subject") and the workflow identity that signed it ("san"). It takes
+# the options the real tools take, refuses what they refuse (gh: a bundle name not ending in .json,
+# a GH_HOST other than github.com; cosign 2.x: a bundle without --new-bundle-format), and matches
+# the identity as they do: exactly, or a regular expression searched in the SAN. FAKE_GH_OLD makes
+# a gh without `gh attestation`, FAKE_COSIGN_VERSION picks the cosign, and FAKE_SIGSTORE_DOWN fails
+# every check as an unreachable Sigstore would.
+FAKE_VERIFIER = r'''
+import hashlib, json, os, re, sys
+
+tool, a = sys.argv[1], sys.argv[2:]
+env = os.environ
+
+
+def opt(name):
+    return a[a.index(name) + 1] if name in a else None
+
+
+def fail(why):
+    print("\nError: " + why, file=sys.stderr)
+    sys.exit(1)
+
+
+if tool == "gh":
+    if env.get("FAKE_GH_OLD") or a[:2] != ["attestation", "verify"]:
+        fail('unknown command "%s" for "gh"' % (a[0] if a else ""))
+    if "--help" in a:
+        print("  -i, --cert-identity-regex string   Enforce that the certificate's SAN matches the regex")
+        sys.exit(0)
+    if env.get("GH_HOST") != "github.com":
+        fail("error connecting to api.%s" % env.get("GH_HOST"))
+    path, bundle = a[2], opt("--bundle")
+    if not (bundle or "").endswith((".json", ".jsonl")):
+        fail("bundle file extension not supported, must be json or jsonl")
+    if opt("--repo") != "jhammond045/sleepy-mcp":
+        fail("wrong --repo")
+    exact, regex = opt("--cert-identity"), opt("--cert-identity-regex")
+else:
+    version = env.get("FAKE_COSIGN_VERSION", "v3.1.7")
+    major, minor = (int(x) for x in version[1:].split(".")[:2])
+    if a == ["version"]:
+        print("GitVersion:    " + version)
+        sys.exit(0)
+    if a[:1] != ["verify-blob-attestation"]:
+        fail("unknown command")
+    if "--help" in a:
+        print("  --certificate-identity-regexp='':")
+        if major == 2 and minor >= 4:
+            print("  --new-bundle-format=false:")
+        sys.exit(0)
+    if (major, minor) < (2, 4) or (major == 2 and "--new-bundle-format" not in a):
+        fail("bundle does not contain cert for verification")
+    if opt("--type") != "https://slsa.dev/provenance/v1":
+        fail("invalid predicate type")
+    if opt("--certificate-oidc-issuer") != "https://token.actions.githubusercontent.com":
+        fail("wrong issuer")
+    path, bundle = a[-1], opt("--bundle")
+    exact, regex = opt("--certificate-identity"), opt("--certificate-identity-regexp")
+if env.get("FAKE_SIGSTORE_DOWN"):
+    fail("error creating Sigstore verifier: no valid Sigstore verifiers could be initialized")
+if (exact is None) == (regex is None):
+    fail("give exactly one identity")
+try:
+    with open(bundle) as f:
+        b = json.load(f)
+except (OSError, ValueError):
+    fail("bundle content could not be parsed")
+if not isinstance(b, dict):
+    fail("bundle content could not be parsed")
+with open(path, "rb") as f:
+    if b.get("subject") != hashlib.sha256(f.read()).hexdigest():
+        fail('verifying with issuer "sigstore.dev"')
+san = b.get("san", "")
+if (san != exact) if exact is not None else not re.search(regex, san):
+    fail("no matching CertificateIdentity found, got %r" % san)
+'''
+
+FAKE_TOOL = """#!/bin/sh
+echo "{tool} $*" >> "$FAKE_CALLS"
+exec python3 -I '{verifier}' {tool} "$@"
+"""
+
+
+def bundle(data, ref):
+    """A fake Sigstore bundle for data, signed by the release workflow running for git ref ref."""
+    return json.dumps({"mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+                       "subject": hashlib.sha256(data).hexdigest(), "san": SIGNER + "@" + ref}) + "\n"
 
 
 def script(path, body):
@@ -158,6 +253,10 @@ class Install(unittest.TestCase):
         script(cls.fakes / "uname", FAKE_UNAME)
         script(cls.fakes / "sysctl", FAKE_SYSCTL)
         script(cls.shared / "wget-only" / "wget", FAKE_WGET)
+        verifier = cls.shared / "fake_verifier.py"
+        verifier.write_text(FAKE_VERIFIER)
+        for tool in ("gh", "cosign"):
+            script(cls.shared / tool / tool, FAKE_TOOL.format(tool=tool, verifier=verifier))
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -203,10 +302,12 @@ class Install(unittest.TestCase):
             data = FAKE_BINARY.format(version=version, target=target).encode()
             name = "sleepy-mcp-" + target + (".exe" if "windows" in target else "")
             (where / name).write_bytes(data)
+            (where / (name + ".sigstore.json")).write_text(bundle(data, "refs/tags/v" + version))
             self.assets[(version, target)] = data
             lines.append("%s  %s\n" % (sha(data), name))
         if sums:
             (where / "SHA256SUMS").write_text("".join(lines))
+            (where / "SHA256SUMS.sigstore.json").write_text(bundle("".join(lines).encode(), "refs/tags/v" + version))
         return where
 
     def run_install(self, *args, env=None, stdin_script=False, timeout=60):
@@ -264,6 +365,17 @@ class Install(unittest.TestCase):
     def leftovers(self, where=None):
         where = where or self.bindir
         return sorted(p.name for p in where.iterdir()) if where.exists() else []
+
+    def with_verifiers(self, *tools):
+        """The test PATH plus the stand-ins for the named verifiers (gh, cosign)."""
+        return ":".join([str(self.fakes)] + [str(self.shared / t) for t in tools] + [str(self.tools)])
+
+    def verifier_calls(self, tool, checks_only=False):
+        """The arguments of each run of the stand-in for tool; with checks_only, only the runs that
+        checked a signature (not --help or version)."""
+        lines = self.calls.read_text().splitlines() if self.calls.exists() else []
+        calls = [line.split(" ", 1)[1] for line in lines if line.startswith(tool + " ")]
+        return [c for c in calls if "--help" not in c and c != "version"] if checks_only else calls
 
     def assertInstalled(self, version=LATEST, target="x86_64-unknown-linux-musl", dest=None):
         dest = dest or self.dest
@@ -494,6 +606,164 @@ class Install(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("--version needs a value", err)
         self.assertEqual(self.server.requests, [])
+
+    # --- signatures ---
+
+    def test_signature_not_checked_without_gh_or_cosign(self):
+        """Nothing to check with: the checksum alone, one line that says so, no bundle download. A
+        gh without `gh attestation` and a cosign too old for Sigstore bundles count as nothing."""
+        for env in [{}, {"PATH": self.with_verifiers("gh", "cosign"), "FAKE_GH_OLD": "1",
+                         "FAKE_COSIGN_VERSION": "v2.2.4"}]:
+            with self.subTest(env=env):
+                del self.server.requests[:]
+                rc, _, err = self.run_install("--no-setup", env=env)
+                self.assertEqual(rc, 0, err)
+                self.assertInstalled()
+                self.assertEqual(err.count("Signature not checked"), 1, err)
+                self.assertIn("Signature not checked (no gh or cosign here): the SHA-256 match detects a corrupted "
+                              "download, but does not prove who published the release. Install the GitHub CLI (gh) "
+                              "or cosign and run this again to check it.\n", err)
+                self.assertEqual(self.server.requests, ["/latest/download/SHA256SUMS", "/latest/download/" + NAME])
+        self.assertEqual(self.verifier_calls("gh", checks_only=True) + self.verifier_calls("cosign", checks_only=True),
+                         [])
+
+    def test_gh_checks_the_signature(self):
+        rc, _, err = self.run_install("--no-setup", env={"PATH": self.with_verifiers("gh", "cosign")})
+        self.assertEqual(rc, 0, err)
+        self.assertInstalled()
+        self.assertEqual(self.server.requests, ["/latest/download/SHA256SUMS", "/latest/download/" + NAME,
+                                                "/latest/download/%s.sigstore.json" % NAME])
+        self.assertIn("Its SHA-256 matches the release's SHA256SUMS, and gh verified its signature: the release "
+                      "workflow of jhammond045/sleepy-mcp built it for a release tag.\n", err)
+        self.assertNotIn("not checked", err)
+        self.assertEqual(self.verifier_calls("cosign"), [], "gh comes first")
+        bindir = re.escape(str(self.bindir))
+        [check] = self.verifier_calls("gh", checks_only=True)
+        self.assertRegex(check, r"^attestation verify %s/\.sleepy-mcp-new\.\w+ --bundle %s/\.sleepy-mcp-sig\.\w+/%s\.sigstore"
+                                r"\.json --repo jhammond045/sleepy-mcp --cert-identity-regex %s$"
+                         % (bindir, bindir, re.escape(NAME), re.escape(ANY_TAG)))
+        # A pinned version is checked against its own tag, exactly.
+        rc, _, err = self.run_install("--no-setup", "--version", OLD, env={"PATH": self.with_verifiers("gh")})
+        self.assertEqual(rc, 0, err)
+        self.assertInstalled(version=OLD)
+        self.assertIn("gh verified its signature: the release workflow of jhammond045/sleepy-mcp built it for v%s."
+                      % OLD, err)
+        check = self.verifier_calls("gh", checks_only=True)[-1]
+        self.assertTrue(check.endswith(" --repo jhammond045/sleepy-mcp --cert-identity %s@refs/tags/v%s"
+                                       % (SIGNER, OLD)), check)
+
+    def test_cosign_checks_the_signature_when_gh_cannot(self):
+        """cosign 3 reads Sigstore bundles by default; 2.4 to 2.x need --new-bundle-format."""
+        for version, flag, env in [("v3.1.7", "", {}), ("v2.6.6", " --new-bundle-format", {}),
+                                   ("v2.4.0", " --new-bundle-format", {"FAKE_GH_OLD": "1"})]:
+            with self.subTest(cosign=version, env=env):
+                for args, identity in [((), "--certificate-identity-regexp " + re.escape(ANY_TAG)),
+                                       (("--version", OLD), "--certificate-identity %s@refs/tags/v%s"
+                                        % (re.escape(SIGNER), OLD))]:
+                    path = self.with_verifiers(*(["gh", "cosign"] if env else ["cosign"]))
+                    rc, _, err = self.run_install("--no-setup", *args,
+                                                  env=dict(env, PATH=path, FAKE_COSIGN_VERSION=version))
+                    self.assertEqual(rc, 0, err)
+                    self.assertInstalled(version=OLD if args else LATEST)
+                    self.assertIn("cosign verified its signature: the release workflow of jhammond045/sleepy-mcp "
+                                  "built it for %s." % ("v" + OLD if args else "a release tag"), err)
+                    check = self.verifier_calls("cosign", checks_only=True)[-1]
+                    self.assertRegex(check, r"^verify-blob-attestation --bundle \S+/%s\.sigstore\.json%s --type "
+                                            r"https://slsa\.dev/provenance/v1 --certificate-oidc-issuer "
+                                            r"https://token\.actions\.githubusercontent\.com %s \S+/\.sleepy-mcp-new\.\w+$"
+                                     % (re.escape(NAME), flag, identity))
+        self.assertEqual(self.verifier_calls("gh", checks_only=True), [])
+
+    def test_a_signature_that_does_not_verify_installs_nothing(self):
+        """A bundle for another file, for a branch build or for another tag, a bundle that is not
+        one, or a verifier that cannot reach Sigstore: refused before the download ever runs, under
+        auto and require, with either verifier. The old binary stays and nothing is left behind."""
+        self.bindir.mkdir(parents=True)
+        self.dest.write_bytes(b"#!/bin/sh\necho sleepy-mcp 0.1.0\n")
+        self.dest.chmod(0o755)
+        before = tree(self.root, skip=self.outside)
+        ran = self.spy / "ran"
+        latest, old = self.www / "latest/download", self.www / ("download/v" + OLD)
+        target = "x86_64-unknown-linux-musl"
+        cases = [("another file", latest, bundle(b"something else", "refs/tags/v" + LATEST), ()),
+                 ("a branch build", latest, bundle(self.assets[(LATEST, target)], "refs/heads/main"), ()),
+                 ("a tag that is no release", latest, bundle(self.assets[(LATEST, target)], "refs/tags/nightly"), ()),
+                 ("another tag", old, bundle(self.assets[(OLD, target)], "refs/tags/v" + LATEST), ("--version", OLD)),
+                 ("not a bundle", latest, "<html>404</html>\n", ()),
+                 ("Sigstore unreachable", latest, None, ())]
+        for tool in ("gh", "cosign"):
+            for why, where, text, args in cases:
+                for mode in ("auto", "require"):
+                    with self.subTest(tool=tool, why=why, mode=mode):
+                        sig = where / (NAME + ".sigstore.json")
+                        good = sig.read_text()
+                        env = {"PATH": self.with_verifiers(tool), "FAKE_RAN": str(ran), "SLEEPY_MCP_VERIFY": mode}
+                        if text is None:
+                            env["FAKE_SIGSTORE_DOWN"] = "1"
+                        else:
+                            sig.write_text(text)
+                        try:
+                            rc, _, err = self.run_install(*args, env=env)
+                        finally:
+                            sig.write_text(good)
+                        self.assertEqual(rc, 1, err)
+                        self.assertIn("%s could not verify the signature of %s (above): either it was not built by "
+                                      "the release workflow of jhammond045/sleepy-mcp for %s, or %s could not reach "
+                                      "Sigstore. Nothing was installed."
+                                      % (tool, NAME, "v" + OLD if args else "a release tag", tool), err)
+                        self.assertIn("Error: ", err, "the verifier's reason is shown")
+                        self.assertFalse(ran.exists(), "the download never ran")
+                        self.assertEqual(tree(self.root, skip=self.outside), before)
+
+    def test_a_missing_signature_installs_nothing_unless_skipped(self):
+        (self.www / "latest/download" / (NAME + ".sigstore.json")).unlink()
+        ran = self.spy / "ran"
+        for mode in ("auto", "require"):
+            with self.subTest(mode=mode):
+                rc, _, err = self.run_install(env={"PATH": self.with_verifiers("gh"), "FAKE_RAN": str(ran),
+                                                   "SLEEPY_MCP_VERIFY": mode})
+                self.assertEqual(rc, 1, err)
+                self.assertIn("could not download %s/latest/download/%s.sigstore.json, the signature of %s, so it "
+                              "cannot be checked. Nothing was installed." % (self.base, NAME, NAME), err)
+                self.assertFalse(ran.exists())
+                self.assertEqual(self.leftovers(), [])
+        rc, _, err = self.run_install("--no-setup", env={"PATH": self.with_verifiers("gh"), "SLEEPY_MCP_VERIFY": "skip"})
+        self.assertEqual(rc, 0, err)
+        self.assertInstalled()
+
+    def test_require_refuses_to_install_without_a_check(self):
+        for env in [{}, {"PATH": self.with_verifiers("gh", "cosign"), "FAKE_GH_OLD": "1",
+                         "FAKE_COSIGN_VERSION": "v2.2.4"}]:
+            with self.subTest(env=env):
+                rc, _, err = self.run_install(env=dict(env, SLEEPY_MCP_VERIFY="require"))
+                self.assertEqual(rc, 1, err)
+                self.assertIn("SLEEPY_MCP_VERIFY=require, but there is nothing here to check the signature with: "
+                              "install the GitHub CLI (gh) or cosign (2.4 or later). Nothing was installed.", err)
+                self.assertEqual(self.server.requests, [])
+                self.assertFalse(self.bindir.exists())
+        rc, _, err = self.run_install("--no-setup", env={"PATH": self.with_verifiers("gh"),
+                                                         "SLEEPY_MCP_VERIFY": "require"})
+        self.assertEqual(rc, 0, err)
+        self.assertInstalled()
+        self.assertIn("gh verified its signature", err)
+
+    def test_skip_leaves_the_signature_out(self):
+        rc, _, err = self.run_install("--no-setup", env={"PATH": self.with_verifiers("gh", "cosign"),
+                                                         "SLEEPY_MCP_VERIFY": "skip"})
+        self.assertEqual(rc, 0, err)
+        self.assertInstalled()
+        self.assertIn("Signature not checked (SLEEPY_MCP_VERIFY=skip): the SHA-256 match detects a corrupted "
+                      "download, but does not prove who published the release.\n", err)
+        self.assertEqual(self.verifier_calls("gh") + self.verifier_calls("cosign"), [], "neither was run")
+        self.assertEqual(self.server.requests, ["/latest/download/SHA256SUMS", "/latest/download/" + NAME])
+        for value in ["yes", "off", "REQUIRE", "0"]:
+            with self.subTest(value=value):
+                rc, _, err = self.run_install(env={"SLEEPY_MCP_VERIFY": value})
+                self.assertEqual(rc, 1, err)
+                self.assertIn("SLEEPY_MCP_VERIFY must be auto, require or skip, not: %s" % value, err)
+        self.assertEqual(len(self.server.requests), 2, "refused before any download")
+        rc, _, err = self.run_install("--no-setup", env={"SLEEPY_MCP_VERIFY": "auto"})
+        self.assertEqual(rc, 0, err)
 
     # --- PATH ---
 

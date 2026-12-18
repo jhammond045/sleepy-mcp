@@ -12,6 +12,36 @@ Maintainer note: private vulnerability reporting must be enabled in the reposito
 
 Only the latest 0.3.x release receives fixes. 0.3.0 is the first public release.
 
+## Verifying a release
+
+**What is signed.** The six files of every GitHub release from 0.3.0 on: the five executables (`sleepy-mcp-<target>`) and `SHA256SUMS`. Each has a [GitHub artifact attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds): an [SLSA build provenance](https://slsa.dev/spec/v1.0/provenance) statement naming the file's SHA-256, signed through [Sigstore](https://www.sigstore.dev/)'s public-good instance by the [release workflow](.github/workflows/release.yml) while it ran for the release's tag. There is no long-lived signing key: Sigstore's certificate authority (Fulcio) issues a short-lived certificate for the workflow run's GitHub OIDC token, and the signature is recorded in Sigstore's public transparency log (Rekor). The release carries one Sigstore bundle per file (`<file>.sigstore.json`: signature, certificate and log proof), and the same attestations are stored in the repository.
+
+**How to verify.** `install.sh` does it on its own when the GitHub CLI (`gh`) or `cosign` is installed, before it runs the downloaded file. It never downloads a verifier: without one it installs on the checksum alone and says so in one line. `SLEEPY_MCP_VERIFY=require` makes it refuse to install without a passing check, `SLEEPY_MCP_VERIFY=skip` leaves the check out. By hand, beside the downloaded file and its bundle:
+
+```sh
+gh attestation verify sleepy-mcp-x86_64-unknown-linux-musl \
+  --bundle sleepy-mcp-x86_64-unknown-linux-musl.sigstore.json --repo jhammond045/sleepy-mcp \
+  --cert-identity https://github.com/jhammond045/sleepy-mcp/.github/workflows/release.yml@refs/tags/vX.Y.Z
+
+cosign verify-blob-attestation --bundle sleepy-mcp-x86_64-unknown-linux-musl.sigstore.json \
+  --type https://slsa.dev/provenance/v1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/jhammond045/sleepy-mcp/.github/workflows/release.yml@refs/tags/vX.Y.Z \
+  sleepy-mcp-x86_64-unknown-linux-musl       # cosign 2.4 to 2.x: add --new-bundle-format
+```
+
+Both need network access to fetch Sigstore's trust root, and neither needs a login. `gh attestation verify FILE --repo jhammond045/sleepy-mcp` without `--bundle` checks the attestations stored in the repository instead. `--repo` alone accepts anything this repository's workflows signed; `--cert-identity` as above narrows it to the release workflow at one tag. The installer requires the release workflow at a `v*` tag, and the exact tag when `--version` names one. `SHA256SUMS` is signed too, so a verified `SHA256SUMS` vouches for every file it lists.
+
+**What the trust rests on.** Sigstore's public-good certificate authority and transparency log, GitHub's Actions OIDC issuer (`https://token.actions.githubusercontent.com`), and the identity in the certificate: the workflow file `.github/workflows/release.yml` of `jhammond045/sleepy-mcp`, run for a `v*` tag on a GitHub-hosted runner. A repository ruleset lets only maintainers create `v*` tags and forbids moving or deleting them, so the tag in a valid signature names one commit.
+
+**What it does not protect against.**
+
+* **A compromised maintainer account or tagged source.** Whoever can push a `v*` tag gets valid signatures for whatever that commit builds. The attestation proves where and from what a file was built, not that the code is benign.
+* **Compromised build inputs or infrastructure:** a dependency in `Cargo.lock`, the Rust toolchain, a pinned action, GitHub Actions or its runners, or Sigstore itself.
+* **An older genuine release served as the latest.** Without `--version`, the installer accepts a signature for any `v*` tag, so an attacker who controls the download could serve an older signed release. The installer prints the version it installed; pin `--version` to rule this out.
+* **A renamed or re-registered repository or owner** when checking offline with `--bundle`: the names are compared with the ones recorded at signing. Checking without `--bundle` asks GitHub for the repository that has the name now.
+* **Downloads whose signature nobody checks.** `install.sh` without `gh` or `cosign` (it checks the checksum only), `cargo binstall`, the Homebrew formula and manual downloads check no signature unless you run the commands above. `install.sh` itself is served from GitHub Pages over HTTPS and is not signed: read it before running it if that matters to you. The crates.io package is built from source on your machine and is not covered.
+
 ## Threat model in short
 
 sleepy-mcp is a stdio proxy that the MCP host starts in place of a server. It runs with the user's permissions and inherits the user's environment. It is **not a sandbox**: the server it starts can do anything the user can. The full model is in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
@@ -34,4 +64,4 @@ What it defends:
 * **Windows is experimental.** No cache or edit locks are taken there, and process cleanup, batch-shim argument handling and file ACLs are unverified (see [COMPATIBILITY.md](docs/COMPATIBILITY.md)).
 * **A failed cache write can cross a server upgrade (accepted).** Under abnormal cache-lock contention a stale tool listing can outlive a server upgrade. Calls are always live. See [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md#a-stale-listing-can-survive-a-server-upgrade-under-lock-contention-accepted) for the conditions and `sleepy-mcp forget NAME` / `--no-cache` as mitigations.
 * **macOS was verified natively on the round-2 tree.** The small fixes made during release preparation ran on Linux only (see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md#macos-native-verification)).
-* **Releases are not signed or attested yet** (see [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)).
+* **A signature is checked only where a verifier runs.** Releases are signed (see [Verifying a release](#verifying-a-release)), but `install.sh` checks the signature only when `gh` or `cosign` is installed, and `cargo binstall` and Homebrew never do (see [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)).

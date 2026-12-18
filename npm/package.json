@@ -1,0 +1,35 @@
+{
+  "name": "sleepy-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Keeps stdio MCP servers asleep until an agent needs them. Installs the native sleepy-mcp executable: run `npx sleepy-mcp setup`.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "stdio",
+    "proxy",
+    "lazy",
+    "cli"
+  ],
+  "homepage": "https://github.com/jhammond045/sleepy-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/jhammond045/sleepy-mcp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jhammond045/sleepy-mcp.git",
+    "directory": "npm"
+  },
+  "license": "MIT",
+  "author": "Jacob Hammond",
+  "bin": {
+    "sleepy-mcp": "bin/sleepy-mcp.js"
+  },
+  "files": [
+    "bin/sleepy-mcp.js",
+    "lib/release.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

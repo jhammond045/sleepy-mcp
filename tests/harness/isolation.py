@@ -30,7 +30,8 @@ def locked():
 
 def installed(host):
     """Expose only the package, never its enclosing directory or a mise shim."""
-    prefix = os.getenv("SLEEPY_HARNESS_TOOLS")
+    # agy is a native binary from Google's installer, never part of an npm prefix.
+    prefix = os.getenv("SLEEPY_HARNESS_TOOLS") if host != "agy" else None
     if prefix:
         binary = (Path(prefix).resolve() / "node_modules/.bin" / host).resolve(strict=True)
     else:

@@ -92,6 +92,43 @@ class Models(unittest.TestCase):
         self.result()
         self.assertEqual(self.post(path + "countTokens")["totalTokens"], 10)
 
+    def test_lazy_tools_read_the_schema_then_call_through_call_mcp_tool(self):
+        """Antigravity (agy) only names MCP tools in its system prompt. A model reads the tool's
+        schema file, then calls it through call_mcp_tool; a read result is not a tool result."""
+        path = "/v1beta/models/mock:streamGenerateContent?alt=sse"
+        text = ("<mcp_servers>\n# other\nLazy:\necho\n# ev\nEager:\nping\nLazy:\nask_client\necho\n"
+                "</mcp_servers>\nApp Data Directory: /h/.gemini/antigravity-cli\n")
+        system = dict(role="user", parts=[dict(text=text)])
+        decl = [dict(name=n, parametersJsonSchema={"type": "object"}) for n in ("read_file", "call_mcp_tool")]
+        tools = [dict(functionDeclarations=decl)]
+        history = [dict(role="user", parts=[dict(text=PROMPT)])]
+
+        def step(*parts):
+            history.extend(dict(role="model", parts=[p]) for p in parts)
+            events = self.post(path, contents=history, systemInstruction=system, tools=tools)
+            return events[0]["candidates"][0]["content"]["parts"][0]
+
+        read = step()["functionCall"]
+        self.assertEqual(read, {"name": "read_file", "args": {"Path": "/h/.gemini/antigravity-cli/mcp/ev/echo.json"}})
+        schema = {"name": "echo", "parameters": {"type": "object", "required": ["message"],
+                                                 "properties": {"message": {"type": "string"}}}}
+        output = "Showing lines 1-1 of 1\n1: " + json.dumps(schema) + "\n(no newline at end of file)"
+        call = step({"functionCall": read}, {"functionResponse": {"name": "read_file", "response": {"output": output}}})
+        self.assertEqual(call["functionCall"], {"name": "call_mcp_tool", "args": {
+            "ServerName": "ev", "ToolName": "echo", "Arguments": {"message": VALUE}}})
+        done = step(call, {"functionResponse": {"name": "call_mcp_tool", "response": {"output": RESULT}}})
+        self.assertTrue(done["text"].startswith("SLEEPY-DONE"))
+        self.result()
+        rows = [json.loads(line) for line in self.log.read_text().splitlines()]
+        self.assertEqual([r["decision"] for r in rows], ["call", "call", "SLEEPY-DONE"])
+        self.assertIn("ev/echo", rows[0]["tools"])
+        self.assertNotIn("ev/ping", rows[0]["tools"], "an eager tool is offered by its own declaration")
+        self.assertEqual(rows[1]["result"], "", "the schema read is not the tool's result")
+        # Without the app data directory there is no schema to read, so no call.
+        del system["parts"][0]["text"]
+        self.assertEqual(decide(dict(contents=history[:1], tools=tools, systemInstruction=system), False)[1],
+                         "SLEEPY-NO-TOOL")
+
     def test_no_call_and_no_spoof(self):
         text = {"messages": [dict(role="user", content=RESULT)], "tools": [tool()]}
         self.assertEqual(decide(text, False)[1], "OK")

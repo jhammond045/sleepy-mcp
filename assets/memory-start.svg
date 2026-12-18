@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 914" width="800" height="914" role="img" aria-labelledby="title desc">
+<title id="title">Idle server memory, startup time and multi-agent estimates</title>
+<desc id="desc">Measurements for seven servers compare direct launches to warm cache hits. Computed totals assume eight servers per session. Tables and method are in benchmarks/results.md.</desc>
+<style>
+svg { background: #f6f6fe; }
+text { font: 15px system-ui, sans-serif; font-variant-numeric: tabular-nums; fill: #201d42; }
+.heading { font-size: 19px; font-weight: 650; }
+.key, .value { font-weight: 600; }
+.tick { fill: #504e70; font-size: 14px; }
+.direct { fill: #7760c5; }
+.cached { fill: #8d79cc; }
+.level0 { fill: #5943ab; }
+.level1 { fill: #7059c0; }
+.level2 { fill: #846ecc; }
+.level3 { fill: #8d79cc; }
+.axis, .range { fill: none; stroke: #857fa6; }
+.range { stroke: #201d42; stroke-width: 1.5; }
+@media (prefers-color-scheme: dark) {
+  svg { background: #101126; }
+  text { fill: #f6f5ff; }
+  .tick { fill: #c3c4df; }
+  .direct { fill: #8f79df; }
+  .cached { fill: #7760c5; }
+  .level0 { fill: #bcadff; }
+  .level1 { fill: #ad9cf7; }
+  .level2 { fill: #9d88ed; }
+  .level3 { fill: #8f79df; }
+  .axis { stroke: #8182a0; }
+  .range { stroke: #f6f5ff; }
+}
+</style>
+<text x="20" y="26" text-anchor="start" class="heading">Measured · Linux x86-64 · 5 runs per server</text>
+<text x="20" y="545" text-anchor="start" class="heading">Computed · 8 servers per session · GiB PSS</text>
+<text x="20" y="570" text-anchor="start">Usage is the share of session–server pairs that call a tool through sleepy-mcp.</text>
+<g transform="translate(8 47)">
+<text x="12" y="23" text-anchor="start" class="heading">Idle memory · MiB PSS</text>
+<text x="12" y="46" text-anchor="start" class="tick">Bars show medians. Lines show min to max.</text>
+<text x="12" y="77" text-anchor="start" class="key">Server</text>
+<text x="270" y="77" text-anchor="end" class="key">Direct</text>
+<text x="371" y="77" text-anchor="end" class="key">Cached</text>
+<rect class="direct" x="205" y="69" width="10.00" height="7"/>
+<rect class="cached" x="297" y="69" width="10.00" height="7"/>
+<text x="12" y="104" text-anchor="start">Playwright</text>
+<rect class="direct" x="16" y="110" width="318.38" height="7"/>
+<path class="range" d="M286.67 109v9m0 -4.5H335.88m0 -4.5v9"/>
+<rect class="cached" x="16" y="120" width="3.01" height="7"/>
+<path class="range" d="M18.84 119v9m0 -4.5H19.09m0 -4.5v9"/>
+<text x="270" y="104" text-anchor="end" class="value">163.74</text>
+<text x="371" y="104" text-anchor="end" class="value">1.55</text>
+<text x="12" y="152" text-anchor="start">mcp-remote</text>
+<rect class="direct" x="16" y="158" width="281.24" height="7"/>
+<path class="range" d="M245.66 157v9m0 -4.5H299.71m0 -4.5v9"/>
+<rect class="cached" x="16" y="168" width="2.43" height="7"/>
+<path class="range" d="M18.26 167v9m0 -4.5H18.51m0 -4.5v9"/>
+<text x="270" y="152" text-anchor="end" class="value">144.64</text>
+<text x="371" y="152" text-anchor="end" class="value">1.25</text>
+<text x="12" y="200" text-anchor="start">Chrome DevTools</text>
+<rect class="direct" x="16" y="206" width="262.46" height="7"/>
+<path class="range" d="M274.20 205v9m0 -4.5H279.67m0 -4.5v9"/>
+<rect class="cached" x="16" y="216" width="3.27" height="7"/>
+<path class="range" d="M19.15 215v9m0 -4.5H19.34m0 -4.5v9"/>
+<text x="270" y="200" text-anchor="end" class="value">134.98</text>
+<text x="371" y="200" text-anchor="end" class="value">1.68</text>
+<text x="12" y="248" text-anchor="start">Filesystem</text>
+<rect class="direct" x="16" y="254" width="253.63" height="7"/>
+<path class="range" d="M268.54 253v9m0 -4.5H271.77m0 -4.5v9"/>
+<rect class="cached" x="16" y="264" width="2.88" height="7"/>
+<path class="range" d="M18.76 263v9m0 -4.5H18.98m0 -4.5v9"/>
+<text x="270" y="248" text-anchor="end" class="value">130.44</text>
+<text x="371" y="248" text-anchor="end" class="value">1.48</text>
+<text x="12" y="296" text-anchor="start">Everything</text>
+<rect class="direct" x="16" y="302" width="243.78" height="7"/>
+<path class="range" d="M259.13 301v9m0 -4.5H263.27m0 -4.5v9"/>
+<rect class="cached" x="16" y="312" width="3.07" height="7"/>
+<path class="range" d="M19.01 311v9m0 -4.5H19.09m0 -4.5v9"/>
+<text x="270" y="296" text-anchor="end" class="value">125.37</text>
+<text x="371" y="296" text-anchor="end" class="value">1.58</text>
+<text x="12" y="344" text-anchor="start">Memory</text>
+<rect class="direct" x="16" y="350" width="230.59" height="7"/>
+<path class="range" d="M244.72 349v9m0 -4.5H250.31m0 -4.5v9"/>
+<rect class="cached" x="16" y="360" width="2.86" height="7"/>
+<path class="range" d="M18.68 359v9m0 -4.5H18.98m0 -4.5v9"/>
+<text x="270" y="344" text-anchor="end" class="value">118.59</text>
+<text x="371" y="344" text-anchor="end" class="value">1.47</text>
+<text x="12" y="392" text-anchor="start">mcp-server-time</text>
+<rect class="direct" x="16" y="398" width="203.00" height="7"/>
+<path class="range" d="M218.55 397v9m0 -4.5H219.35m0 -4.5v9"/>
+<rect class="cached" x="16" y="408" width="2.57" height="7"/>
+<path class="range" d="M18.39 407v9m0 -4.5H18.61m0 -4.5v9"/>
+<text x="270" y="392" text-anchor="end" class="value">104.40</text>
+<text x="371" y="392" text-anchor="end" class="value">1.32</text>
+<path class="axis" d="M16 430h350"/>
+<path class="axis" d="M16.00 430v5"/>
+<text x="16" y="451" text-anchor="middle" class="tick">0</text>
+<path class="axis" d="M132.67 430v5"/>
+<text x="133" y="451" text-anchor="middle" class="tick">60</text>
+<path class="axis" d="M249.33 430v5"/>
+<text x="249" y="451" text-anchor="middle" class="tick">120</text>
+<path class="axis" d="M366.00 430v5"/>
+<text x="366" y="451" text-anchor="middle" class="tick">180</text>
+</g>
+<g transform="translate(406 47)">
+<text x="12" y="23" text-anchor="start" class="heading">Time to list tools</text>
+<text x="12" y="46" text-anchor="start" class="tick">Median from launch · logarithmic scale in ms</text>
+<text x="12" y="77" text-anchor="start" class="key">Server</text>
+<text x="270" y="77" text-anchor="end" class="key">Direct</text>
+<text x="371" y="77" text-anchor="end" class="key">Cached</text>
+<rect class="direct" x="205" y="69" width="10.00" height="7"/>
+<circle class="cached" cx="302" cy="73" r="5"/>
+<text x="12" y="104" text-anchor="start">Playwright</text>
+<path class="axis" d="M69.56 118H342.57"/>
+<circle class="cached" cx="69.56" cy="118" r="5"/>
+<rect class="direct" x="337.57" y="113" width="10" height="10"/>
+<text x="270" y="104" text-anchor="end" class="value">1.20 s</text>
+<text x="371" y="104" text-anchor="end" class="value">3 ms</text>
+<text x="12" y="152" text-anchor="start">mcp-remote</text>
+<path class="axis" d="M56.31 166H342.10"/>
+<circle class="cached" cx="56.31" cy="166" r="5"/>
+<rect class="direct" x="337.10" y="161" width="10" height="10"/>
+<text x="270" y="152" text-anchor="end" class="value">1.19 s</text>
+<text x="371" y="152" text-anchor="end" class="value">2 ms</text>
+<text x="12" y="200" text-anchor="start">Chrome DevTools</text>
+<path class="axis" d="M82.08 214H341.10"/>
+<circle class="cached" cx="82.08" cy="214" r="5"/>
+<rect class="direct" x="336.10" y="209" width="10" height="10"/>
+<text x="270" y="200" text-anchor="end" class="value">1.16 s</text>
+<text x="371" y="200" text-anchor="end" class="value">4 ms</text>
+<text x="12" y="248" text-anchor="start">Filesystem</text>
+<path class="axis" d="M73.69 262H334.66"/>
+<circle class="cached" cx="73.69" cy="262" r="5"/>
+<rect class="direct" x="329.66" y="257" width="10" height="10"/>
+<text x="270" y="248" text-anchor="end" class="value">1.01 s</text>
+<text x="371" y="248" text-anchor="end" class="value">4 ms</text>
+<text x="12" y="296" text-anchor="start">Everything</text>
+<path class="axis" d="M76.25 310H336.91"/>
+<circle class="cached" cx="76.25" cy="310" r="5"/>
+<rect class="direct" x="331.91" y="305" width="10" height="10"/>
+<text x="270" y="296" text-anchor="end" class="value">1.06 s</text>
+<text x="371" y="296" text-anchor="end" class="value">4 ms</text>
+<text x="12" y="344" text-anchor="start">Memory</text>
+<path class="axis" d="M70.98 358H331.77"/>
+<circle class="cached" cx="70.98" cy="358" r="5"/>
+<rect class="direct" x="326.77" y="353" width="10" height="10"/>
+<text x="270" y="344" text-anchor="end" class="value">0.95 s</text>
+<text x="371" y="344" text-anchor="end" class="value">3 ms</text>
+<text x="12" y="392" text-anchor="start">mcp-server-time</text>
+<path class="axis" d="M99.27 406H336.79"/>
+<circle class="cached" cx="99.27" cy="406" r="5"/>
+<rect class="direct" x="331.79" y="401" width="10" height="10"/>
+<text x="270" y="392" text-anchor="end" class="value">1.06 s</text>
+<text x="371" y="392" text-anchor="end" class="value">6 ms</text>
+<path class="axis" d="M16 430h350"/>
+<path class="axis" d="M16.00 430v5"/>
+<text x="16" y="451" text-anchor="middle" class="tick">1</text>
+<path class="axis" d="M122.03 430v5"/>
+<text x="122" y="451" text-anchor="middle" class="tick">10</text>
+<path class="axis" d="M228.06 430v5"/>
+<text x="228" y="451" text-anchor="middle" class="tick">100</text>
+<path class="axis" d="M334.08 430v5"/>
+<text x="334" y="451" text-anchor="middle" class="tick">1000</text>
+</g>
+<g transform="translate(8 586)">
+<text x="12" y="21" text-anchor="start" class="heading">1 session</text>
+<text x="12" y="51" text-anchor="start">Direct</text>
+<rect class="level0" x="100" y="42" width="9.17" height="7"/>
+<text x="371" y="51" text-anchor="end" class="value">1.0 GiB</text>
+<text x="12" y="76" text-anchor="start">25% used</text>
+<rect class="level1" x="100" y="67" width="2.40" height="7"/>
+<text x="371" y="76" text-anchor="end" class="value">273 MiB</text>
+<text x="12" y="101" text-anchor="start">10% used</text>
+<rect class="level2" x="100" y="92" width="1.02" height="7"/>
+<text x="371" y="101" text-anchor="end" class="value">116 MiB</text>
+<text x="12" y="126" text-anchor="start">No calls</text>
+<rect class="level3" x="100" y="117" width="0.10" height="7"/>
+<text x="371" y="126" text-anchor="end" class="value">12 MiB</text>
+<text x="12" y="169" text-anchor="start" class="heading">5 sessions</text>
+<text x="12" y="199" text-anchor="start">Direct</text>
+<rect class="level0" x="100" y="190" width="45.86" height="7"/>
+<text x="371" y="199" text-anchor="end" class="value">5.1 GiB</text>
+<text x="12" y="224" text-anchor="start">25% used</text>
+<rect class="level1" x="100" y="215" width="11.98" height="7"/>
+<text x="371" y="224" text-anchor="end" class="value">1.3 GiB</text>
+<text x="12" y="249" text-anchor="start">10% used</text>
+<rect class="level2" x="100" y="240" width="5.11" height="7"/>
+<text x="371" y="249" text-anchor="end" class="value">581 MiB</text>
+<text x="12" y="274" text-anchor="start">No calls</text>
+<rect class="level3" x="100" y="265" width="0.52" height="7"/>
+<text x="371" y="274" text-anchor="end" class="value">59 MiB</text>
+<text x="12" y="317" text-anchor="start" class="tick">GiB PSS</text>
+<path class="axis" d="M100 296h198"/>
+<path class="axis" d="M100.00 296v5"/>
+<text x="100" y="317" text-anchor="middle" class="tick">0</text>
+<path class="axis" d="M145.00 296v5"/>
+<text x="145" y="317" text-anchor="middle" class="tick">5</text>
+<path class="axis" d="M190.00 296v5"/>
+<text x="190" y="317" text-anchor="middle" class="tick">10</text>
+<path class="axis" d="M235.00 296v5"/>
+<text x="235" y="317" text-anchor="middle" class="tick">15</text>
+<path class="axis" d="M280.00 296v5"/>
+<text x="280" y="317" text-anchor="middle" class="tick">20</text>
+</g>
+<g transform="translate(406 586)">
+<text x="12" y="21" text-anchor="start" class="heading">10 sessions</text>
+<text x="12" y="51" text-anchor="start">Direct</text>
+<rect class="level0" x="100" y="42" width="91.72" height="7"/>
+<text x="371" y="51" text-anchor="end" class="value">10.2 GiB</text>
+<text x="12" y="76" text-anchor="start">25% used</text>
+<rect class="level1" x="100" y="67" width="23.97" height="7"/>
+<text x="371" y="76" text-anchor="end" class="value">2.7 GiB</text>
+<text x="12" y="101" text-anchor="start">10% used</text>
+<rect class="level2" x="100" y="92" width="10.21" height="7"/>
+<text x="371" y="101" text-anchor="end" class="value">1.1 GiB</text>
+<text x="12" y="126" text-anchor="start">No calls</text>
+<rect class="level3" x="100" y="117" width="1.04" height="7"/>
+<text x="371" y="126" text-anchor="end" class="value">118 MiB</text>
+<text x="12" y="169" text-anchor="start" class="heading">20 sessions</text>
+<text x="12" y="199" text-anchor="start">Direct</text>
+<rect class="level0" x="100" y="190" width="183.43" height="7"/>
+<text x="371" y="199" text-anchor="end" class="value">20.4 GiB</text>
+<text x="12" y="224" text-anchor="start">25% used</text>
+<rect class="level1" x="100" y="215" width="47.94" height="7"/>
+<text x="371" y="224" text-anchor="end" class="value">5.3 GiB</text>
+<text x="12" y="249" text-anchor="start">10% used</text>
+<rect class="level2" x="100" y="240" width="20.42" height="7"/>
+<text x="371" y="249" text-anchor="end" class="value">2.3 GiB</text>
+<text x="12" y="274" text-anchor="start">No calls</text>
+<rect class="level3" x="100" y="265" width="2.08" height="7"/>
+<text x="371" y="274" text-anchor="end" class="value">237 MiB</text>
+<text x="12" y="317" text-anchor="start" class="tick">GiB PSS</text>
+<path class="axis" d="M100 296h198"/>
+<path class="axis" d="M100.00 296v5"/>
+<text x="100" y="317" text-anchor="middle" class="tick">0</text>
+<path class="axis" d="M145.00 296v5"/>
+<text x="145" y="317" text-anchor="middle" class="tick">5</text>
+<path class="axis" d="M190.00 296v5"/>
+<text x="190" y="317" text-anchor="middle" class="tick">10</text>
+<path class="axis" d="M235.00 296v5"/>
+<text x="235" y="317" text-anchor="middle" class="tick">15</text>
+<path class="axis" d="M280.00 296v5"/>
+<text x="280" y="317" text-anchor="middle" class="tick">20</text>
+</g>
+</svg>

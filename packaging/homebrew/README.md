@@ -51,6 +51,6 @@ the stable `$(brew --prefix)/bin/sleepy-mcp`. Passing `--launcher` is harmless t
 
 ## macOS Gatekeeper
 
-Homebrew does not quarantine what it downloads, so the unsigned executable runs. A copy
+Homebrew does not quarantine what it downloads, so the executable runs (it is not code-signed or notarized by Apple). A copy
 downloaded with a web browser instead is quarantined; see the macOS notes in
 [docs/RELEASING.md](../../docs/RELEASING.md).

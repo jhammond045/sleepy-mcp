@@ -22,34 +22,60 @@ function initTheme(button) {
   update();
 }
 
-function initCopy(button) {
-  const code = document.querySelector("#command");
-  const feedback = document.querySelector(".feedback");
+function initInstaller(installer) {
+  const modes = installer.querySelector(".install-mode");
+  const panels = installer.querySelectorAll(".command");
+  const feedback = installer.querySelector(".feedback");
   let reset;
-  button.hidden = false;
-  button.addEventListener("click", async () => {
+
+  // Include full documentation URLs in plain-text copies and manual selections.
+  installer.querySelectorAll(".prompt a").forEach(link => { link.textContent = link.href; });
+
+  function clearFeedback() {
     clearTimeout(reset);
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      feedback.textContent = "Install command copied.";
-      button.classList.add("copied");
-      button.querySelector("span").textContent = "Copied";
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      feedback.textContent = "Command selected. Use your device’s Copy action.";
-      feedback.classList.add("visible");
-    }
-    reset = setTimeout(() => {
-      button.querySelector("span").textContent = "Copy";
+    feedback.textContent = "";
+    feedback.classList.remove("visible");
+    for (const button of installer.querySelectorAll(".copy.copied")) {
       button.classList.remove("copied");
-      feedback.classList.remove("visible");
-      feedback.textContent = "";
-    }, 3000);
-  });
+      button.querySelector("span").textContent = "Copy";
+    }
+  }
+
+  function showMethod() {
+    clearFeedback();
+    const selected = modes.querySelector(":checked").value;
+    for (const panel of panels) panel.hidden = panel.id !== selected;
+  }
+  modes.addEventListener("change", showMethod);
+  showMethod();
+  modes.hidden = false;
+
+  for (const panel of panels) {
+    const button = panel.querySelector(".copy");
+    const code = panel.querySelector("code");
+    const name = panel.id === "agent" ? "Agent prompt" : "Install command";
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      clearFeedback();
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        if (panel.hidden) return;
+        feedback.textContent = name + " copied.";
+        button.classList.add("copied");
+        button.querySelector("span").textContent = "Copied";
+      } catch {
+        if (panel.hidden) return;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        feedback.textContent = name + " selected. Use your device’s Copy action.";
+        feedback.classList.add("visible");
+      }
+      reset = setTimeout(clearFeedback, 3000);
+    });
+  }
 }
 
 // Keep the ASCII text in sync with assets/logo/frames.txt.
@@ -165,9 +191,9 @@ function initCat(button) {
 
 document.addEventListener("DOMContentLoaded", () => {
   initTheme(document.querySelector(".theme"));
-  const copy = document.querySelector(".copy");
-  if (copy) {
-    initCopy(copy);
+  const installer = document.querySelector(".installer");
+  if (installer) {
+    initInstaller(installer);
     initCat(document.querySelector(".motion"));
   }
 });

@@ -48,10 +48,11 @@ The key covers the resolved command and arguments, the executable (and an interp
 
 | Client | Limitation | Cause |
 | --- | --- | --- |
-| Gemini CLI | Starts the server in **every** session for servers that advertise resources (1/1/1 with Everything 2.4.1; tool-only servers 1/0/1). | Gemini speaks the legacy protocol, which cannot mark a resource listing as safe to share, so sleepy-mcp never caches legacy resource listings. This is the cost of the cache-safety rule. |
-| Gemini CLI | A server that speaks only the 2026-07-28 protocol does not work, with or without sleepy-mcp. | Gemini never tries `server/discover` after the server rejects `initialize`. Bridging eras is out of scope. |
+| Gemini CLI (deprecated) | Starts the server in **every** session for servers that advertise resources (1/1/1 with Everything 2.4.1; tool-only servers 1/0/1). | Gemini speaks the legacy protocol, which cannot mark a resource listing as safe to share, so sleepy-mcp never caches legacy resource listings. This is the cost of the cache-safety rule. |
+| Gemini CLI (deprecated) | A server that speaks only the 2026-07-28 protocol does not work, with or without sleepy-mcp. | Gemini never tries `server/discover` after the server rejects `initialize`. Bridging eras is out of scope. |
+| Antigravity CLI 1.6.0 | Everything 2.4.1 rejects the initial subscription request even when launched directly. Listings and tool calls worked. | [The server rejects the request after an early roots notification](COMPATIBILITY.md#hosts-automated). |
 | pi | With a 2026-07-28-only server, the first cold session starts the server twice (2/0/1). Later sessions are lazy. | pi tries `initialize` first. The rejection is remembered and replayed locally from then on. |
-| Any host | A host that puts a per-session value (trace or session ID) in `_meta` misses the cache every session. | The whole `_meta` is part of the 2026-era key. None of the four tested hosts does this. |
+| Any host | A host that puts a per-session value (trace or session ID) in `_meta` misses the cache every session. | The whole `_meta` is part of the 2026-era key. None of the five tested hosts does this. |
 | Desktop apps and IDEs | Claude Desktop, Cursor, Windsurf, VS Code, Zed, Cline, Roo and Continue are expected to work (same stdio and config formats) but were not run. | Not exercised. Please send a compatibility report. |
 
 ## Platforms
@@ -63,11 +64,13 @@ The key covers the resolved command and arguments, the executable (and an interp
 
 ## Memory
 
-Idle launcher memory with a warm cache and the server stopped:
+The [Linux x86-64 benchmark](../benchmarks/results.md) measured the whole process tree 3 seconds after the handshake and tool list. PSS divides shared pages among the processes using them. Over five runs per server, median idle PSS was 119–164 MiB for the `npx -y` trees and 104 MiB for the `uvx` tree. A warm sleepy-mcp 0.3.0 launcher (glibc) used about 1.5 MiB PSS. See the linked results for server and runtime versions.
+
+Earlier platform tests measured **RSS for the launcher alone** with a warm cache and the server stopped. RSS counts shared pages in full in each process.
 
 | Launcher | Idle RSS |
 | --- | --- |
-| Rust, Linux x86-64 musl (static) | about 1 MiB (1.2 MiB with Everything's 16-tool listing) |
+| Rust, Linux x86-64 musl (static) | about 1 MiB |
 | Rust, Linux x86-64 glibc | about 3 MiB |
 | Rust, macOS arm64 | about 2.6 MiB |
 | Python fallback (Linux and macOS) | 26 to 34 MiB, depending on the Python version |
@@ -76,7 +79,7 @@ Large schemas increase all of these. The Python fallback compiles its single scr
 
 ## Scope and distribution
 
-* **stdio only.** Newline-delimited UTF-8 JSON-RPC. HTTP and SSE servers need a separate trusted stdio bridge such as `mcp-remote`. LSP `Content-Length` framing is not supported.
+* **stdio only.** Newline-delimited UTF-8 JSON-RPC. Setup skips native HTTP and SSE entries, which have no local server process. It wraps [local stdio bridges](USAGE.md#remote-servers-and-local-bridges) such as `mcp-remote`. LSP `Content-Length` framing is not supported.
 * **Not a sandbox.** The server runs with your permissions and environment. See the [threat model](THREAT-MODEL.md).
-* **Releases are not signed.** `SHA256SUMS` detects corruption, not a substituted release. See [DISTRIBUTION.md](DISTRIBUTION.md).
+* **Signature checks depend on the install method.** From 0.3.0, each release binary and `SHA256SUMS` has a signed [GitHub artifact attestation](../SECURITY.md#verifying-a-release). The installer itself has no signature. Without `gh` or `cosign` 2.4+, it warns and checks only the checksum. Set `SLEEPY_MCP_VERIFY=require` to require a valid signature. Cargo Binstall and Homebrew skip signature checks. A valid signature identifies the build but can’t establish that the code is safe.
 * **Launcher differences.** The two launchers behave identically on everything the test suites compare. Known differences remain in error paths only: for a frame whose numeric ID is itself out of range, Rust answers with the recovered numeric ID and Python with `null`, and Python writes the integer `-0` as `0`.

@@ -1,0 +1,4060 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T06:27:56-0800",
+ "host": {
+  "machine": "x86_64",
+  "kernel": "7.3.6-17-omarchy",
+  "cpus": 8,
+  "mem_total_gib": 15.5,
+  "node": "v26.13.1",
+  "npm": "12.2.3",
+  "uv": "uv 0.13.12 (093e301bd 2026-12-01 x86_64-unknown-linux-gnu)",
+  "sleepy_version": "sleepy-mcp 0.3.0",
+  "python": "3.14.10",
+  "at_start": {
+   "loadavg": [
+    7.17,
+    6.14,
+    5.37
+   ],
+   "mem_available_mib": 6965,
+   "swap_used_mib": 6270
+  },
+  "at_end": {
+   "loadavg": [
+    6.72,
+    6.48,
+    5.9
+   ],
+   "mem_available_mib": 7121,
+   "swap_used_mib": 6393
+  }
+ },
+ "method": {
+  "runs": 5,
+  "idle_wait_s": 3.0,
+  "protocol_version": "2025-06-18",
+  "memory_units": "MiB (2^20 bytes)",
+  "time_units": "seconds",
+  "memory_source": "/proc/<pid>/smaps_rollup summed over the launched process tree",
+  "warmup": "one untimed run per server (direct, then through sleepy-mcp) fills npx/uvx caches and the sleepy-mcp cache"
+ },
+ "servers": [
+  {
+   "id": "everything",
+   "label": "server-everything (npx)",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-everything"
+   ],
+   "call": {
+    "name": "echo",
+    "arguments": {
+     "message": "hi"
+    }
+   },
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.1018
+   },
+   "server_info": {
+    "name": "mcp-servers/everything",
+    "title": "Everything Reference Server",
+    "version": "2.5.0"
+   },
+   "tool_count": 16,
+   "tool_names": [
+    "echo",
+    "get-annotated-message",
+    "get-env",
+    "get-header-params",
+    "get-resource-links",
+    "get-resource-reference",
+    "get-structured-content",
+    "get-sum",
+    "get-tiny-image",
+    "gzip-file-as-resource",
+    "trigger-list-changed",
+    "trigger-log-messages",
+    "trigger-long-running-operation",
+    "trigger-resource-update",
+    "toggle-simulated-logging",
+    "toggle-subscriber-updates"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 1.0494,
+     "min": 0.9886,
+     "max": 1.0594,
+     "n": 5,
+     "values": [
+      0.9886,
+      1.0594,
+      1.011,
+      1.0494,
+      1.0563
+     ]
+    },
+    "handshake_s": {
+     "median": 1.0634,
+     "min": 1.0016,
+     "max": 1.0736,
+     "n": 5,
+     "values": [
+      1.0016,
+      1.0736,
+      1.0271,
+      1.0634,
+      1.0684
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 204.61,
+      "min": 203.94,
+      "max": 206.25,
+      "n": 5,
+      "values": [
+       204.61,
+       205.03,
+       204.0,
+       206.25,
+       203.94
+      ]
+     },
+     "pss_mib": {
+      "median": 125.37,
+      "min": 125.04,
+      "max": 127.17,
+      "n": 5,
+      "values": [
+       125.37,
+       127.04,
+       125.04,
+       127.17,
+       125.21
+      ]
+     },
+     "uss_mib": {
+      "median": 101.86,
+      "min": 100.98,
+      "max": 103.71,
+      "n": 5,
+      "values": [
+       101.82,
+       103.71,
+       100.98,
+       103.54,
+       101.86
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-everything",
+       "rss_mib": 112.13,
+       "pss_mib": 70.03
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/5b2dd62b9d0bddd4/node_modules/.bin/mcp-server-everything",
+       "rss_mib": 92.48,
+       "pss_mib": 55.34
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 204.61,
+      "min": 203.94,
+      "max": 206.25,
+      "n": 5,
+      "values": [
+       204.61,
+       205.07,
+       204.02,
+       206.25,
+       203.94
+      ]
+     },
+     "pss_mib": {
+      "median": 125.38,
+      "min": 125.07,
+      "max": 127.17,
+      "n": 5,
+      "values": [
+       125.38,
+       127.07,
+       125.07,
+       127.17,
+       125.21
+      ]
+     },
+     "uss_mib": {
+      "median": 101.86,
+      "min": 101.0,
+      "max": 103.74,
+      "n": 5,
+      "values": [
+       101.83,
+       103.74,
+       101.0,
+       103.54,
+       101.86
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-everything",
+       "rss_mib": 112.13,
+       "pss_mib": 70.03
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/5b2dd62b9d0bddd4/node_modules/.bin/mcp-server-everything",
+       "rss_mib": 92.48,
+       "pss_mib": 55.34
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.0056,
+     "min": 0.0053,
+     "max": 0.0071,
+     "n": 5,
+     "values": [
+      0.0071,
+      0.0053,
+      0.0054,
+      0.0056,
+      0.0061
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.0794
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0029,
+     "min": 0.0026,
+     "max": 0.038,
+     "n": 5,
+     "values": [
+      0.0026,
+      0.0027,
+      0.0029,
+      0.038,
+      0.0031
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0037,
+     "min": 0.0033,
+     "max": 0.0663,
+     "n": 5,
+     "values": [
+      0.0033,
+      0.0033,
+      0.0037,
+      0.0663,
+      0.0041
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.42,
+      "min": 3.39,
+      "max": 3.43,
+      "n": 5,
+      "values": [
+       3.39,
+       3.43,
+       3.42,
+       3.43,
+       3.39
+      ]
+     },
+     "pss_mib": {
+      "median": 1.58,
+      "min": 1.55,
+      "max": 1.59,
+      "n": 5,
+      "values": [
+       1.55,
+       1.59,
+       1.58,
+       1.59,
+       1.55
+      ]
+     },
+     "uss_mib": {
+      "median": 1.56,
+      "min": 1.52,
+      "max": 1.57,
+      "n": 5,
+      "values": [
+       1.52,
+       1.57,
+       1.56,
+       1.57,
+       1.53
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-everything -- npx -y @mo",
+       "rss_mib": 3.42,
+       "pss_mib": 1.58
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 212.44,
+      "min": 211.02,
+      "max": 213.43,
+      "n": 5,
+      "values": [
+       211.02,
+       212.42,
+       213.43,
+       212.94,
+       212.44
+      ]
+     },
+     "pss_mib": {
+      "median": 129.26,
+      "min": 115.13,
+      "max": 130.35,
+      "n": 5,
+      "values": [
+       128.36,
+       129.26,
+       115.13,
+       130.35,
+       130.15
+      ]
+     },
+     "uss_mib": {
+      "median": 105.18,
+      "min": 103.97,
+      "max": 106.23,
+      "n": 5,
+      "values": [
+       103.97,
+       105.13,
+       105.18,
+       106.22,
+       106.23
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-everything -- npx -y @mo",
+       "rss_mib": 4.35,
+       "pss_mib": 2.12
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3302773 /usr/bin/npx",
+       "rss_mib": 2.76,
+       "pss_mib": 0.54
+      },
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-everything",
+       "rss_mib": 112.12,
+       "pss_mib": 70.89
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/5b2dd62b9d0bddd4/node_modules/.bin/mcp-server-everything",
+       "rss_mib": 93.2,
+       "pss_mib": 55.71
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.1898,
+     "min": 1.0726,
+     "max": 7.2718,
+     "n": 5,
+     "values": [
+      1.0726,
+      1.1898,
+      7.2718,
+      3.2372,
+      1.0849
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-everything",
+     "--",
+     "npx",
+     "-y",
+     "@modelcontextprotocol/server-everything"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 1021.03,
+     "pss_mib": 534.73,
+     "uss_mib": 487.39,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 106.95,
+     "rss_per_copy_mib": 204.21,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 16.98,
+     "pss_mib": 3.76,
+     "uss_mib": 2.59,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.75,
+     "rss_per_copy_mib": 3.4,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "filesystem",
+   "label": "server-filesystem (npx)",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-filesystem",
+    "$BENCH_TMP/fs-root"
+   ],
+   "call": {
+    "name": "list_allowed_directories",
+    "arguments": {}
+   },
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 0.9772
+   },
+   "server_info": {
+    "name": "secure-filesystem-server",
+    "version": "2.5.0"
+   },
+   "tool_count": 18,
+   "tool_names": [
+    "read_file",
+    "read_text_file",
+    "read_media_file",
+    "read_multiple_files",
+    "write_file",
+    "append_file",
+    "edit_file",
+    "create_directory",
+    "list_directory",
+    "list_directory_with_sizes",
+    "directory_tree",
+    "move_file",
+    "copy_file",
+    "delete_file",
+    "delete_directory",
+    "search_files",
+    "get_file_info",
+    "list_allowed_directories"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.9978,
+     "min": 0.951,
+     "max": 1.1813,
+     "n": 5,
+     "values": [
+      0.9692,
+      0.9978,
+      0.951,
+      1.1813,
+      1.1041
+     ]
+    },
+    "handshake_s": {
+     "median": 1.0126,
+     "min": 0.9655,
+     "max": 1.1982,
+     "n": 5,
+     "values": [
+      0.9837,
+      1.0126,
+      0.9655,
+      1.1982,
+      1.1195
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 212.16,
+      "min": 210.67,
+      "max": 212.9,
+      "n": 5,
+      "values": [
+       211.78,
+       212.9,
+       212.16,
+       210.67,
+       212.19
+      ]
+     },
+     "pss_mib": {
+      "median": 130.44,
+      "min": 129.88,
+      "max": 131.54,
+      "n": 5,
+      "values": [
+       130.75,
+       131.54,
+       130.35,
+       129.88,
+       130.44
+      ]
+     },
+     "uss_mib": {
+      "median": 106.25,
+      "min": 105.6,
+      "max": 107.12,
+      "n": 5,
+      "values": [
+       106.25,
+       107.12,
+       106.37,
+       105.6,
+       106.02
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 112.23,
+       "pss_mib": 70.12
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/a3241bba59c344f5/node_modules/.bin/mcp-server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 99.96,
+       "pss_mib": 60.32
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 212.21,
+      "min": 210.67,
+      "max": 212.93,
+      "n": 5,
+      "values": [
+       211.82,
+       212.93,
+       212.24,
+       210.67,
+       212.21
+      ]
+     },
+     "pss_mib": {
+      "median": 130.48,
+      "min": 122.0,
+      "max": 131.57,
+      "n": 5,
+      "values": [
+       130.78,
+       131.57,
+       122.0,
+       129.89,
+       130.48
+      ]
+     },
+     "uss_mib": {
+      "median": 106.04,
+      "min": 103.81,
+      "max": 107.15,
+      "n": 5,
+      "values": [
+       106.29,
+       107.15,
+       103.81,
+       105.6,
+       106.04
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 112.23,
+       "pss_mib": 70.13
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/a3241bba59c344f5/node_modules/.bin/mcp-server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 99.99,
+       "pss_mib": 60.35
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.0058,
+     "min": 0.0057,
+     "max": 0.0071,
+     "n": 5,
+     "values": [
+      0.0057,
+      0.0057,
+      0.0058,
+      0.0058,
+      0.0071
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.025
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0026,
+     "min": 0.0023,
+     "max": 0.1481,
+     "n": 5,
+     "values": [
+      0.0023,
+      0.0424,
+      0.1481,
+      0.0026,
+      0.0025
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0035,
+     "min": 0.0031,
+     "max": 0.1492,
+     "n": 5,
+     "values": [
+      0.0031,
+      0.0486,
+      0.1492,
+      0.0035,
+      0.0033
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.32,
+      "min": 3.26,
+      "max": 3.38,
+      "n": 5,
+      "values": [
+       3.27,
+       3.38,
+       3.32,
+       3.26,
+       3.37
+      ]
+     },
+     "pss_mib": {
+      "median": 1.48,
+      "min": 1.42,
+      "max": 1.53,
+      "n": 5,
+      "values": [
+       1.43,
+       1.52,
+       1.48,
+       1.42,
+       1.53
+      ]
+     },
+     "uss_mib": {
+      "median": 1.46,
+      "min": 1.39,
+      "max": 1.51,
+      "n": 5,
+      "values": [
+       1.41,
+       1.51,
+       1.46,
+       1.39,
+       1.5
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-filesystem -- npx -y @mo",
+       "rss_mib": 3.32,
+       "pss_mib": 1.48
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 218.04,
+      "min": 217.31,
+      "max": 218.7,
+      "n": 5,
+      "values": [
+       217.49,
+       218.7,
+       218.04,
+       217.31,
+       218.37
+      ]
+     },
+     "pss_mib": {
+      "median": 131.32,
+      "min": 119.77,
+      "max": 132.82,
+      "n": 5,
+      "values": [
+       121.57,
+       119.77,
+       132.68,
+       131.32,
+       132.82
+      ]
+     },
+     "uss_mib": {
+      "median": 107.35,
+      "min": 106.18,
+      "max": 107.75,
+      "n": 5,
+      "values": [
+       106.41,
+       107.35,
+       107.75,
+       106.18,
+       107.54
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-filesystem -- npx -y @mo",
+       "rss_mib": 4.18,
+       "pss_mib": 1.99
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3334369 /usr/bin/npx",
+       "rss_mib": 2.7,
+       "pss_mib": 0.52
+      },
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 111.41,
+       "pss_mib": 69.25
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/a3241bba59c344f5/node_modules/.bin/mcp-server-filesystem $BENCH_TMP/fs-root",
+       "rss_mib": 99.02,
+       "pss_mib": 59.56
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.0211,
+     "min": 1.0011,
+     "max": 3.046,
+     "n": 5,
+     "values": [
+      1.0211,
+      3.046,
+      1.1755,
+      1.0011,
+      1.0159
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-filesystem",
+     "--",
+     "npx",
+     "-y",
+     "@modelcontextprotocol/server-filesystem",
+     "$BENCH_TMP/fs-root"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 1057.23,
+     "pss_mib": 554.6,
+     "uss_mib": 506.48,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 110.92,
+     "rss_per_copy_mib": 211.45,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 16.78,
+     "pss_mib": 3.66,
+     "uss_mib": 2.52,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.73,
+     "rss_per_copy_mib": 3.36,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "memory",
+   "label": "server-memory (npx)",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "@modelcontextprotocol/server-memory"
+   ],
+   "call": {
+    "name": "read_graph",
+    "arguments": {}
+   },
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.0586
+   },
+   "server_info": {
+    "name": "memory-server",
+    "version": "2.2.4"
+   },
+   "tool_count": 9,
+   "tool_names": [
+    "create_entities",
+    "create_relations",
+    "add_observations",
+    "delete_entities",
+    "delete_observations",
+    "delete_relations",
+    "read_graph",
+    "search_nodes",
+    "open_nodes"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.9362,
+     "min": 0.8818,
+     "max": 1.2359,
+     "n": 5,
+     "values": [
+      0.9195,
+      0.9362,
+      0.8818,
+      1.073,
+      1.2359
+     ]
+    },
+    "handshake_s": {
+     "median": 0.9511,
+     "min": 0.894,
+     "max": 1.2498,
+     "n": 5,
+     "values": [
+      0.9326,
+      0.9511,
+      0.894,
+      1.0863,
+      1.2498
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 196.16,
+      "min": 195.21,
+      "max": 197.25,
+      "n": 5,
+      "values": [
+       196.16,
+       196.38,
+       195.21,
+       195.7,
+       197.25
+      ]
+     },
+     "pss_mib": {
+      "median": 118.59,
+      "min": 117.63,
+      "max": 120.5,
+      "n": 5,
+      "values": [
+       118.59,
+       118.85,
+       118.03,
+       117.63,
+       120.5
+      ]
+     },
+     "uss_mib": {
+      "median": 95.21,
+      "min": 94.08,
+      "max": 97.29,
+      "n": 5,
+      "values": [
+       95.21,
+       95.51,
+       94.79,
+       94.08,
+       97.29
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-memory",
+       "rss_mib": 112.03,
+       "pss_mib": 70.57
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/15b07286cbcc3329/node_modules/.bin/mcp-server-memory",
+       "rss_mib": 84.13,
+       "pss_mib": 48.02
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 196.32,
+      "min": 195.28,
+      "max": 197.32,
+      "n": 5,
+      "values": [
+       196.32,
+       196.51,
+       195.28,
+       195.7,
+       197.32
+      ]
+     },
+     "pss_mib": {
+      "median": 118.05,
+      "min": 112.58,
+      "max": 118.93,
+      "n": 5,
+      "values": [
+       118.71,
+       118.93,
+       118.05,
+       117.92,
+       112.58
+      ]
+     },
+     "uss_mib": {
+      "median": 95.27,
+      "min": 94.09,
+      "max": 96.89,
+      "n": 5,
+      "values": [
+       95.27,
+       95.54,
+       94.78,
+       94.09,
+       96.89
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-memory",
+       "rss_mib": 111.64,
+       "pss_mib": 70.5
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/15b07286cbcc3329/node_modules/.bin/mcp-server-memory",
+       "rss_mib": 83.64,
+       "pss_mib": 47.55
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.0074,
+     "min": 0.0069,
+     "max": 0.0074,
+     "n": 5,
+     "values": [
+      0.0074,
+      0.0069,
+      0.0074,
+      0.0074,
+      0.0071
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 6.0324
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0024,
+     "min": 0.0023,
+     "max": 0.0153,
+     "n": 5,
+     "values": [
+      0.0153,
+      0.0023,
+      0.0025,
+      0.0024,
+      0.0024
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0033,
+     "min": 0.0032,
+     "max": 0.0171,
+     "n": 5,
+     "values": [
+      0.0171,
+      0.0034,
+      0.0033,
+      0.0032,
+      0.0032
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.32,
+      "min": 3.19,
+      "max": 3.38,
+      "n": 5,
+      "values": [
+       3.37,
+       3.19,
+       3.38,
+       3.32,
+       3.22
+      ]
+     },
+     "pss_mib": {
+      "median": 1.47,
+      "min": 1.38,
+      "max": 1.53,
+      "n": 5,
+      "values": [
+       1.52,
+       1.38,
+       1.53,
+       1.47,
+       1.38
+      ]
+     },
+     "uss_mib": {
+      "median": 1.45,
+      "min": 1.35,
+      "max": 1.51,
+      "n": 5,
+      "values": [
+       1.5,
+       1.36,
+       1.51,
+       1.45,
+       1.35
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-memory -- npx -y @modelc",
+       "rss_mib": 3.32,
+       "pss_mib": 1.47
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 203.08,
+      "min": 201.97,
+      "max": 203.59,
+      "n": 5,
+      "values": [
+       203.08,
+       203.59,
+       203.45,
+       202.85,
+       201.97
+      ]
+     },
+     "pss_mib": {
+      "median": 121.52,
+      "min": 120.38,
+      "max": 122.16,
+      "n": 5,
+      "values": [
+       121.52,
+       122.16,
+       121.84,
+       120.99,
+       120.38
+      ]
+     },
+     "uss_mib": {
+      "median": 97.75,
+      "min": 96.59,
+      "max": 98.23,
+      "n": 5,
+      "values": [
+       97.75,
+       98.23,
+       98.13,
+       97.15,
+       96.59
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-memory -- npx -y @modelc",
+       "rss_mib": 4.13,
+       "pss_mib": 1.96
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3343589 /usr/bin/npx",
+       "rss_mib": 2.64,
+       "pss_mib": 0.47
+      },
+      {
+       "comm": "npm exec @model",
+       "cmdline": "npm exec @modelcontextprotocol/server-memory",
+       "rss_mib": 111.79,
+       "pss_mib": 70.46
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/15b07286cbcc3329/node_modules/.bin/mcp-server-memory",
+       "rss_mib": 84.52,
+       "pss_mib": 48.62
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.9334,
+     "min": 0.928,
+     "max": 2.1342,
+     "n": 5,
+     "values": [
+      2.1342,
+      0.9399,
+      0.9334,
+      0.928,
+      0.9282
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-memory",
+     "--",
+     "npx",
+     "-y",
+     "@modelcontextprotocol/server-memory"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 983.58,
+     "pss_mib": 504.74,
+     "uss_mib": 457.85,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 100.95,
+     "rss_per_copy_mib": 196.72,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 16.64,
+     "pss_mib": 3.46,
+     "uss_mib": 2.29,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.69,
+     "rss_per_copy_mib": 3.33,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "playwright",
+   "label": "@playwright/mcp (npx)",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "@playwright/mcp@latest"
+   ],
+   "call": {
+    "name": "browser_close",
+    "arguments": {}
+   },
+   "call_note": "browser_close with no page open: starts the server, not a browser",
+   "browser_call": {
+    "name": "browser_tabs",
+    "arguments": {
+     "action": "list"
+    }
+   },
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.15
+   },
+   "server_info": {
+    "name": "Playwright",
+    "version": "1.67.0-alpha-2026-12-17"
+   },
+   "tool_count": 25,
+   "tool_names": [
+    "browser_close",
+    "browser_resize",
+    "browser_console_messages",
+    "browser_handle_dialog",
+    "browser_emulate_media",
+    "browser_evaluate",
+    "browser_file_upload",
+    "browser_drop",
+    "browser_find",
+    "browser_fill_form",
+    "browser_press_key",
+    "browser_type",
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_network_requests",
+    "browser_network_request",
+    "browser_run_code_unsafe",
+    "browser_take_screenshot",
+    "browser_snapshot",
+    "browser_click",
+    "browser_drag",
+    "browser_hover",
+    "browser_select_option",
+    "browser_tabs",
+    "browser_wait_for"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 1.1866,
+     "min": 1.1178,
+     "max": 1.4677,
+     "n": 5,
+     "values": [
+      1.1222,
+      1.1178,
+      1.1866,
+      1.4548,
+      1.4677
+     ]
+    },
+    "handshake_s": {
+     "median": 1.2023,
+     "min": 1.129,
+     "max": 1.4815,
+     "n": 5,
+     "values": [
+      1.1333,
+      1.129,
+      1.2023,
+      1.4701,
+      1.4815
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 235.01,
+      "min": 234.32,
+      "max": 235.1,
+      "n": 5,
+      "values": [
+       235.02,
+       234.7,
+       234.32,
+       235.1,
+       235.01
+      ]
+     },
+     "pss_mib": {
+      "median": 163.74,
+      "min": 139.2,
+      "max": 164.51,
+      "n": 5,
+      "values": [
+       164.51,
+       164.37,
+       139.2,
+       163.7,
+       163.74
+      ]
+     },
+     "uss_mib": {
+      "median": 132.62,
+      "min": 131.0,
+      "max": 134.0,
+      "n": 5,
+      "values": [
+       134.0,
+       133.76,
+       131.0,
+       132.57,
+       132.62
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @playw",
+       "cmdline": "npm exec @playwright/mcp@latest",
+       "rss_mib": 113.23,
+       "pss_mib": 76.05
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/9833c18b2d85bc59/node_modules/.bin/playwright-mcp",
+       "rss_mib": 121.78,
+       "pss_mib": 87.69
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 237.78,
+      "min": 237.02,
+      "max": 238.53,
+      "n": 5,
+      "values": [
+       238.53,
+       237.44,
+       237.02,
+       237.78,
+       237.82
+      ]
+     },
+     "pss_mib": {
+      "median": 166.3,
+      "min": 144.4,
+      "max": 167.67,
+      "n": 5,
+      "values": [
+       167.67,
+       166.81,
+       144.4,
+       166.09,
+       166.3
+      ]
+     },
+     "uss_mib": {
+      "median": 135.05,
+      "min": 133.46,
+      "max": 137.0,
+      "n": 5,
+      "values": [
+       137.0,
+       136.08,
+       133.46,
+       134.82,
+       135.05
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @playw",
+       "cmdline": "npm exec @playwright/mcp@latest",
+       "rss_mib": 113.23,
+       "pss_mib": 76.0
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/9833c18b2d85bc59/node_modules/.bin/playwright-mcp",
+       "rss_mib": 124.6,
+       "pss_mib": 90.3
+      }
+     ]
+    },
+    "after_browser": {
+     "processes": {
+      "median": 14,
+      "min": 14,
+      "max": 14,
+      "n": 5,
+      "values": [
+       14,
+       14,
+       14,
+       14,
+       14
+      ]
+     },
+     "rss_mib": {
+      "median": 1148.53,
+      "min": 1143.28,
+      "max": 1167.48,
+      "n": 5,
+      "values": [
+       1167.48,
+       1152.98,
+       1143.28,
+       1148.53,
+       1146.82
+      ]
+     },
+     "pss_mib": {
+      "median": 486.17,
+      "min": 483.02,
+      "max": 499.71,
+      "n": 5,
+      "values": [
+       499.71,
+       490.32,
+       483.02,
+       485.48,
+       486.17
+      ]
+     },
+     "uss_mib": {
+      "median": 289.63,
+      "min": 288.23,
+      "max": 303.46,
+      "n": 5,
+      "values": [
+       303.46,
+       293.95,
+       288.23,
+       289.63,
+       289.34
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec @playw",
+       "cmdline": "npm exec @playwright/mcp@latest",
+       "rss_mib": 113.23,
+       "pss_mib": 75.98
+      },
+      {
+       "comm": "chrome_crashpad",
+       "cmdline": "/opt/google/chrome/chrome_crashpad_handler --monitor-self --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=6,65568 --database=/home/jhammon",
+       "rss_mib": 4.18,
+       "pss_mib": 1.32
+      },
+      {
+       "comm": "chrome_crashpad",
+       "cmdline": "/opt/google/chrome/chrome_crashpad_handler --no-periodic-tasks --monitor-self-annotation=ptype=crashpad-handler --database=~/.cache/sleepy-release/",
+       "rss_mib": 3.79,
+       "pss_mib": 0.95
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/9833c18b2d85bc59/node_modules/.bin/playwright-mcp",
+       "rss_mib": 126.91,
+       "pss_mib": 92.59
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-wi",
+       "rss_mib": 191.31,
+       "pss_mib": 102.27
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=zygote --no-zygote-sandbox --headless --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=/",
+       "rss_mib": 73.6,
+       "pss_mib": 20.4
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=zygote --headless --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=~/.cache",
+       "rss_mib": 73.86,
+       "pss_mib": 15.12
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --disable-dev-shm-usage --use-",
+       "rss_mib": 98.08,
+       "pss_mib": 33.28
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=zygote --headless --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=~/.cache",
+       "rss_mib": 18.98,
+       "pss_mib": 3.23
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=utility --disable-dev-shm-usage --u",
+       "rss_mib": 50.82,
+       "pss_mib": 9.02
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=renderer --top-chrome-webui --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=/home/jhamm",
+       "rss_mib": 130.88,
+       "pss_mib": 52.94
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=renderer --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=~/.cache/sleepy-r",
+       "rss_mib": 74.18,
+       "pss_mib": 17.08
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=renderer --crashpad-handler-pid=3370264 --enable-crash-reporter=, --noerrdialogs --user-data-dir=~/.cache/sleepy-r",
+       "rss_mib": 107.51,
+       "pss_mib": 32.41
+      },
+      {
+       "comm": "chrome",
+       "cmdline": "/opt/google/chrome/chrome --type=gpu-process --gpu-recent-crash-count=0 --disable-dev-shm-usage --disable-breakpad --headless --ozone-platform=headless --use-an",
+       "rss_mib": 79.5,
+       "pss_mib": 29.57
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.5986,
+     "min": 0.4024,
+     "max": 3.2761,
+     "n": 5,
+     "values": [
+      0.6776,
+      0.4024,
+      3.2761,
+      0.5049,
+      0.5986
+     ]
+    },
+    "browser_call_s": {
+     "median": 0.3655,
+     "min": 0.3015,
+     "max": 2.5814,
+     "n": 5,
+     "values": [
+      0.308,
+      0.3015,
+      2.5814,
+      0.4154,
+      0.3655
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.2231
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0024,
+     "min": 0.0024,
+     "max": 0.0026,
+     "n": 5,
+     "values": [
+      0.0024,
+      0.0024,
+      0.0025,
+      0.0026,
+      0.0024
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0032,
+     "min": 0.0031,
+     "max": 0.0036,
+     "n": 5,
+     "values": [
+      0.0032,
+      0.0032,
+      0.0034,
+      0.0036,
+      0.0031
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.39,
+      "min": 3.3,
+      "max": 3.43,
+      "n": 5,
+      "values": [
+       3.39,
+       3.3,
+       3.43,
+       3.39,
+       3.43
+      ]
+     },
+     "pss_mib": {
+      "median": 1.55,
+      "min": 1.46,
+      "max": 1.59,
+      "n": 5,
+      "values": [
+       1.55,
+       1.46,
+       1.59,
+       1.55,
+       1.59
+      ]
+     },
+     "uss_mib": {
+      "median": 1.53,
+      "min": 1.43,
+      "max": 1.57,
+      "n": 5,
+      "values": [
+       1.53,
+       1.43,
+       1.56,
+       1.52,
+       1.57
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-playwright -- npx -y @pl",
+       "rss_mib": 3.39,
+       "pss_mib": 1.55
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 245.47,
+      "min": 244.46,
+      "max": 245.57,
+      "n": 5,
+      "values": [
+       244.7,
+       245.53,
+       245.57,
+       244.46,
+       245.47
+      ]
+     },
+     "pss_mib": {
+      "median": 169.77,
+      "min": 168.84,
+      "max": 170.34,
+      "n": 5,
+      "values": [
+       168.88,
+       170.34,
+       169.95,
+       168.84,
+       169.77
+      ]
+     },
+     "uss_mib": {
+      "median": 138.18,
+      "min": 136.85,
+      "max": 139.03,
+      "n": 5,
+      "values": [
+       137.43,
+       139.03,
+       138.32,
+       136.85,
+       138.18
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-playwright -- npx -y @pl",
+       "rss_mib": 4.4,
+       "pss_mib": 2.17
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3373298 /usr/bin/npx",
+       "rss_mib": 2.75,
+       "pss_mib": 0.54
+      },
+      {
+       "comm": "npm exec @playw",
+       "cmdline": "npm exec @playwright/mcp@latest",
+       "rss_mib": 113.12,
+       "pss_mib": 76.1
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/9833c18b2d85bc59/node_modules/.bin/playwright-mcp",
+       "rss_mib": 125.2,
+       "pss_mib": 90.95
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.5469,
+     "min": 1.5149,
+     "max": 1.5506,
+     "n": 5,
+     "values": [
+      1.5506,
+      1.5484,
+      1.5149,
+      1.5454,
+      1.5469
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-playwright",
+     "--",
+     "npx",
+     "-y",
+     "@playwright/mcp@latest"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 1188.69,
+     "pss_mib": 684.15,
+     "uss_mib": 641.89,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 136.83,
+     "rss_per_copy_mib": 237.74,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 16.78,
+     "pss_mib": 3.77,
+     "uss_mib": 2.64,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.75,
+     "rss_per_copy_mib": 3.36,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "chrome-devtools",
+   "label": "chrome-devtools-mcp (npx)",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "chrome-devtools-mcp@latest"
+   ],
+   "call": {
+    "name": "navigate_page",
+    "arguments": {}
+   },
+   "call_note": "invalid arguments on purpose: starts the server, not Chrome",
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.1822
+   },
+   "server_info": {
+    "name": "chrome_devtools",
+    "title": "Chrome DevTools MCP server",
+    "version": "1.17.0"
+   },
+   "tool_count": 38,
+   "tool_names": [
+    "click",
+    "close_page",
+    "drag",
+    "emulate",
+    "evaluate_script",
+    "fill",
+    "fill_form",
+    "get_console_message",
+    "get_css_styles",
+    "get_devtools_comments",
+    "get_network_request",
+    "handle_dialog",
+    "hover",
+    "lighthouse_audit",
+    "list_console_messages",
+    "list_network_requests",
+    "list_pages",
+    "navigate_page",
+    "new_page",
+    "open_devtools",
+    "performance_analyze_custom_track",
+    "performance_analyze_insight",
+    "performance_start_trace",
+    "performance_stop_trace",
+    "press_key",
+    "resize_page",
+    "resolve_devtools_comment",
+    "reveal_in_devtools",
+    "screencast_start",
+    "screencast_stop",
+    "select_page",
+    "set_logpoints",
+    "take_heapsnapshot",
+    "take_screenshot",
+    "take_snapshot",
+    "type_text",
+    "upload_file",
+    "wait_for"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 1.1367,
+     "min": 1.0742,
+     "max": 1.2204,
+     "n": 5,
+     "values": [
+      1.1362,
+      1.0742,
+      1.1367,
+      1.1598,
+      1.2204
+     ]
+    },
+    "handshake_s": {
+     "median": 1.1646,
+     "min": 1.1017,
+     "max": 1.2501,
+     "n": 5,
+     "values": [
+      1.163,
+      1.1017,
+      1.1646,
+      1.1899,
+      1.2501
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 213.89,
+      "min": 212.76,
+      "max": 214.55,
+      "n": 5,
+      "values": [
+       214.55,
+       213.89,
+       212.76,
+       213.27,
+       214.55
+      ]
+     },
+     "pss_mib": {
+      "median": 134.98,
+      "min": 132.79,
+      "max": 135.6,
+      "n": 5,
+      "values": [
+       134.98,
+       135.6,
+       132.79,
+       135.01,
+       134.9
+      ]
+     },
+     "uss_mib": {
+      "median": 100.12,
+      "min": 97.6,
+      "max": 100.53,
+      "n": 5,
+      "values": [
+       100.4,
+       100.53,
+       97.6,
+       100.12,
+       99.16
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec chrome",
+       "cmdline": "npm exec chrome-devtools-mcp@latest",
+       "rss_mib": 111.83,
+       "pss_mib": 72.06
+      },
+      {
+       "comm": "chrome-devtools",
+       "cmdline": "chrome-devtools-mcp",
+       "rss_mib": 102.72,
+       "pss_mib": 62.92
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 272.43,
+      "min": 271.53,
+      "max": 273.06,
+      "n": 5,
+      "values": [
+       271.53,
+       272.8,
+       272.27,
+       272.43,
+       273.06
+      ]
+     },
+     "pss_mib": {
+      "median": 193.03,
+      "min": 192.04,
+      "max": 194.15,
+      "n": 5,
+      "values": [
+       192.32,
+       194.15,
+       192.04,
+       193.74,
+       193.03
+      ]
+     },
+     "uss_mib": {
+      "median": 157.16,
+      "min": 156.73,
+      "max": 158.96,
+      "n": 5,
+      "values": [
+       156.97,
+       158.96,
+       156.73,
+       158.65,
+       157.16
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec chrome",
+       "cmdline": "npm exec chrome-devtools-mcp@latest",
+       "rss_mib": 112.33,
+       "pss_mib": 72.19
+      },
+      {
+       "comm": "chrome-devtools",
+       "cmdline": "chrome-devtools-mcp",
+       "rss_mib": 160.73,
+       "pss_mib": 120.84
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.3914,
+     "min": 0.3816,
+     "max": 0.4499,
+     "n": 5,
+     "values": [
+      0.3874,
+      0.4189,
+      0.3816,
+      0.3914,
+      0.4499
+     ]
+    },
+    "call_returned_error": true
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.2005
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0028,
+     "min": 0.0028,
+     "max": 0.0655,
+     "n": 5,
+     "values": [
+      0.0028,
+      0.0028,
+      0.0028,
+      0.0655,
+      0.0031
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0042,
+     "min": 0.004,
+     "max": 0.0894,
+     "n": 5,
+     "values": [
+      0.0042,
+      0.004,
+      0.0042,
+      0.0894,
+      0.0045
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.53,
+      "min": 3.47,
+      "max": 3.57,
+      "n": 5,
+      "values": [
+       3.57,
+       3.56,
+       3.48,
+       3.47,
+       3.53
+      ]
+     },
+     "pss_mib": {
+      "median": 1.68,
+      "min": 1.62,
+      "max": 1.72,
+      "n": 5,
+      "values": [
+       1.72,
+       1.72,
+       1.64,
+       1.62,
+       1.68
+      ]
+     },
+     "uss_mib": {
+      "median": 1.66,
+      "min": 1.6,
+      "max": 1.7,
+      "n": 5,
+      "values": [
+       1.7,
+       1.7,
+       1.61,
+       1.6,
+       1.66
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-chrome-devtools -- npx -",
+       "rss_mib": 3.53,
+       "pss_mib": 1.68
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 277.87,
+      "min": 277.16,
+      "max": 278.29,
+      "n": 5,
+      "values": [
+       278.08,
+       277.59,
+       278.29,
+       277.16,
+       277.87
+      ]
+     },
+     "pss_mib": {
+      "median": 187.73,
+      "min": 171.66,
+      "max": 194.58,
+      "n": 5,
+      "values": [
+       193.88,
+       194.58,
+       171.66,
+       187.73,
+       187.23
+      ]
+     },
+     "uss_mib": {
+      "median": 157.96,
+      "min": 157.36,
+      "max": 158.73,
+      "n": 5,
+      "values": [
+       158.65,
+       158.73,
+       157.67,
+       157.96,
+       157.36
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-chrome-devtools -- npx -",
+       "rss_mib": 4.89,
+       "pss_mib": 2.72
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3394474 /usr/bin/npx",
+       "rss_mib": 2.7,
+       "pss_mib": 0.54
+      },
+      {
+       "comm": "npm exec chrome",
+       "cmdline": "npm exec chrome-devtools-mcp@latest",
+       "rss_mib": 112.73,
+       "pss_mib": 69.69
+      },
+      {
+       "comm": "chrome-devtools",
+       "cmdline": "chrome-devtools-mcp",
+       "rss_mib": 156.83,
+       "pss_mib": 114.78
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.5635,
+     "min": 1.5016,
+     "max": 6.8841,
+     "n": 5,
+     "values": [
+      1.5016,
+      1.5635,
+      1.5262,
+      6.8841,
+      1.5955
+     ]
+    },
+    "call_returned_error": true,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-chrome-devtools",
+     "--",
+     "npx",
+     "-y",
+     "chrome-devtools-mcp@latest"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 1067.36,
+     "pss_mib": 539.67,
+     "uss_mib": 486.66,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 107.93,
+     "rss_per_copy_mib": 213.47,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 17.53,
+     "pss_mib": 4.71,
+     "uss_mib": 3.66,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.94,
+     "rss_per_copy_mib": 3.51,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "time-uvx",
+   "label": "mcp-server-time (uvx)",
+   "launcher": "uvx",
+   "argv": [
+    "uvx",
+    "mcp-server-time"
+   ],
+   "call": {
+    "name": "get_current_time",
+    "arguments": {
+     "timezone": "UTC"
+    }
+   },
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.4278
+   },
+   "server_info": {
+    "name": "mcp-time",
+    "version": "2026.12.18"
+   },
+   "tool_count": 3,
+   "tool_names": [
+    "get_current_time",
+    "convert_time",
+    "get_time_ago"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 1.0583,
+     "min": 0.9613,
+     "max": 1.2528,
+     "n": 5,
+     "values": [
+      0.9613,
+      1.0381,
+      1.0583,
+      1.2065,
+      1.2528
+     ]
+    },
+    "handshake_s": {
+     "median": 1.0605,
+     "min": 0.9638,
+     "max": 1.255,
+     "n": 5,
+     "values": [
+      0.9638,
+      1.0408,
+      1.0605,
+      1.209,
+      1.255
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 120.11,
+      "min": 120.02,
+      "max": 120.47,
+      "n": 5,
+      "values": [
+       120.02,
+       120.09,
+       120.24,
+       120.11,
+       120.47
+      ]
+     },
+     "pss_mib": {
+      "median": 104.4,
+      "min": 104.17,
+      "max": 104.58,
+      "n": 5,
+      "values": [
+       104.26,
+       104.46,
+       104.4,
+       104.17,
+       104.58
+      ]
+     },
+     "uss_mib": {
+      "median": 103.34,
+      "min": 103.17,
+      "max": 103.59,
+      "n": 5,
+      "values": [
+       103.17,
+       103.34,
+       103.35,
+       103.19,
+       103.59
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "uv",
+       "cmdline": "/usr/bin/uv tool uvx mcp-server-time",
+       "rss_mib": 46.8,
+       "pss_mib": 43.03
+      },
+      {
+       "comm": "python",
+       "cmdline": "~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEreJcFHNX0gl/bin/python ~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEr",
+       "rss_mib": 73.43,
+       "pss_mib": 61.37
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 120.58,
+      "min": 120.49,
+      "max": 120.94,
+      "n": 5,
+      "values": [
+       120.49,
+       120.56,
+       120.71,
+       120.58,
+       120.94
+      ]
+     },
+     "pss_mib": {
+      "median": 104.77,
+      "min": 104.64,
+      "max": 105.04,
+      "n": 5,
+      "values": [
+       104.77,
+       104.92,
+       104.73,
+       104.64,
+       105.04
+      ]
+     },
+     "uss_mib": {
+      "median": 103.8,
+      "min": 103.64,
+      "max": 104.06,
+      "n": 5,
+      "values": [
+       103.64,
+       103.8,
+       103.82,
+       103.66,
+       104.06
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "uv",
+       "cmdline": "/usr/bin/uv tool uvx mcp-server-time",
+       "rss_mib": 46.57,
+       "pss_mib": 42.81
+      },
+      {
+       "comm": "python",
+       "cmdline": "~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEreJcFHNX0gl/bin/python ~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEr",
+       "rss_mib": 73.92,
+       "pss_mib": 61.96
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.0098,
+     "min": 0.009,
+     "max": 0.0108,
+     "n": 5,
+     "values": [
+      0.0098,
+      0.009,
+      0.0108,
+      0.01,
+      0.0093
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.1689
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.0056,
+     "min": 0.0052,
+     "max": 0.1294,
+     "n": 5,
+     "values": [
+      0.0052,
+      0.1294,
+      0.0052,
+      0.0056,
+      0.008
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0061,
+     "min": 0.0056,
+     "max": 0.1734,
+     "n": 5,
+     "values": [
+      0.0056,
+      0.1734,
+      0.0057,
+      0.0061,
+      0.0085
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.16,
+      "min": 3.07,
+      "max": 3.18,
+      "n": 5,
+      "values": [
+       3.16,
+       3.16,
+       3.18,
+       3.07,
+       3.18
+      ]
+     },
+     "pss_mib": {
+      "median": 1.32,
+      "min": 1.23,
+      "max": 1.34,
+      "n": 5,
+      "values": [
+       1.32,
+       1.31,
+       1.33,
+       1.23,
+       1.34
+      ]
+     },
+     "uss_mib": {
+      "median": 1.3,
+      "min": 1.21,
+      "max": 1.32,
+      "n": 5,
+      "values": [
+       1.3,
+       1.3,
+       1.31,
+       1.21,
+       1.32
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-time-uvx -- uvx mcp-serv",
+       "rss_mib": 3.16,
+       "pss_mib": 1.32
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 127.25,
+      "min": 126.51,
+      "max": 127.73,
+      "n": 5,
+      "values": [
+       126.97,
+       127.73,
+       127.25,
+       126.51,
+       127.59
+      ]
+     },
+     "pss_mib": {
+      "median": 106.7,
+      "min": 106.33,
+      "max": 107.37,
+      "n": 5,
+      "values": [
+       106.64,
+       107.37,
+       106.7,
+       106.33,
+       107.25
+      ]
+     },
+     "uss_mib": {
+      "median": 105.13,
+      "min": 104.71,
+      "max": 105.64,
+      "n": 5,
+      "values": [
+       105.13,
+       105.64,
+       105.02,
+       104.71,
+       105.38
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-time-uvx -- uvx mcp-serv",
+       "rss_mib": 3.63,
+       "pss_mib": 1.42
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3425503 /usr/bin/uvx",
+       "rss_mib": 2.73,
+       "pss_mib": 0.52
+      },
+      {
+       "comm": "uv",
+       "cmdline": "/usr/bin/uv tool uvx mcp-server-time",
+       "rss_mib": 46.86,
+       "pss_mib": 42.96
+      },
+      {
+       "comm": "python",
+       "cmdline": "~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEreJcFHNX0gl/bin/python ~/.cache/sleepy-release/bench-cache/uv/archive-v0/htqMEr",
+       "rss_mib": 74.02,
+       "pss_mib": 61.8
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.2841,
+     "min": 1.019,
+     "max": 4.8419,
+     "n": 5,
+     "values": [
+      1.1296,
+      4.8419,
+      1.4355,
+      1.2841,
+      1.019
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-time-uvx",
+     "--",
+     "uvx",
+     "mcp-server-time"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 601.67,
+     "pss_mib": 389.67,
+     "uss_mib": 350.11,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 77.93,
+     "rss_per_copy_mib": 120.33,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 15.63,
+     "pss_mib": 2.68,
+     "uss_mib": 1.54,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.54,
+     "rss_per_copy_mib": 3.13,
+     "ok": true
+    }
+   }
+  },
+  {
+   "id": "mcp-remote",
+   "label": "mcp-remote bridge (npx) to a local HTTP server",
+   "launcher": "npx",
+   "argv": [
+    "npx",
+    "-y",
+    "mcp-remote",
+    "http://127.0.0.1:35781/mcp"
+   ],
+   "call": {
+    "name": "echo",
+    "arguments": {
+     "message": "hi"
+    }
+   },
+   "note": "fake Streamable-HTTP server runs inside the harness process and is not counted",
+   "warmup_direct": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 1.2358
+   },
+   "server_info": {
+    "name": "fake-http-mcp",
+    "version": "0.0.1"
+   },
+   "tool_count": 1,
+   "tool_names": [
+    "echo"
+   ],
+   "direct": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 1.1815,
+     "min": 1.1193,
+     "max": 1.7474,
+     "n": 5,
+     "values": [
+      1.1815,
+      1.2483,
+      1.1193,
+      1.1231,
+      1.7474
+     ]
+    },
+    "handshake_s": {
+     "median": 1.1901,
+     "min": 1.1699,
+     "max": 1.7961,
+     "n": 5,
+     "values": [
+      1.1901,
+      1.2573,
+      1.1699,
+      1.1714,
+      1.7961
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 2,
+     "min": 2,
+     "max": 2,
+     "n": 5,
+     "values": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 218.87,
+      "min": 216.02,
+      "max": 219.56,
+      "n": 5,
+      "values": [
+       216.02,
+       219.52,
+       219.56,
+       218.87,
+       217.64
+      ]
+     },
+     "pss_mib": {
+      "median": 144.64,
+      "min": 118.11,
+      "max": 145.91,
+      "n": 5,
+      "values": [
+       142.33,
+       145.91,
+       145.48,
+       144.64,
+       118.11
+      ]
+     },
+     "uss_mib": {
+      "median": 112.71,
+      "min": 107.82,
+      "max": 114.4,
+      "n": 5,
+      "values": [
+       110.86,
+       114.4,
+       113.56,
+       112.71,
+       107.82
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec mcp-re",
+       "cmdline": "npm exec mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 112.34,
+       "pss_mib": 74.64
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/705d23756ff7dacc/node_modules/.bin/mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 106.54,
+       "pss_mib": 69.99
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 2,
+      "min": 2,
+      "max": 2,
+      "n": 5,
+      "values": [
+       2,
+       2,
+       2,
+       2,
+       2
+      ]
+     },
+     "rss_mib": {
+      "median": 219.55,
+      "min": 216.63,
+      "max": 220.18,
+      "n": 5,
+      "values": [
+       216.63,
+       220.14,
+       220.18,
+       219.55,
+       218.21
+      ]
+     },
+     "pss_mib": {
+      "median": 145.29,
+      "min": 120.62,
+      "max": 146.51,
+      "n": 5,
+      "values": [
+       142.96,
+       146.51,
+       146.07,
+       145.29,
+       120.62
+      ]
+     },
+     "uss_mib": {
+      "median": 113.34,
+      "min": 108.62,
+      "max": 114.99,
+      "n": 5,
+      "values": [
+       111.45,
+       114.99,
+       114.14,
+       113.34,
+       108.62
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "npm exec mcp-re",
+       "cmdline": "npm exec mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 112.34,
+       "pss_mib": 74.64
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/705d23756ff7dacc/node_modules/.bin/mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 107.21,
+       "pss_mib": 70.66
+      }
+     ]
+    },
+    "call_s": {
+     "median": 0.0048,
+     "min": 0.0043,
+     "max": 0.1217,
+     "n": 5,
+     "values": [
+      0.0087,
+      0.0043,
+      0.0048,
+      0.0043,
+      0.1217
+     ]
+    },
+    "call_returned_error": false
+   },
+   "warmup_sleepy": {
+    "ok": true,
+    "error": null,
+    "handshake_s": 6.1189
+   },
+   "sleepy": {
+    "runs": 5,
+    "ok_runs": 5,
+    "errors": [],
+    "initialize_s": {
+     "median": 0.002,
+     "min": 0.0018,
+     "max": 0.0026,
+     "n": 5,
+     "values": [
+      0.0026,
+      0.0022,
+      0.002,
+      0.0018,
+      0.002
+     ]
+    },
+    "handshake_s": {
+     "median": 0.0024,
+     "min": 0.002,
+     "max": 0.0028,
+     "n": 5,
+     "values": [
+      0.0028,
+      0.0025,
+      0.0022,
+      0.002,
+      0.0024
+     ]
+    },
+    "processes_at_tools_list": {
+     "median": 1,
+     "min": 1,
+     "max": 1,
+     "n": 5,
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "idle": {
+     "processes": {
+      "median": 1,
+      "min": 1,
+      "max": 1,
+      "n": 5,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     },
+     "rss_mib": {
+      "median": 3.08,
+      "min": 2.97,
+      "max": 3.14,
+      "n": 5,
+      "values": [
+       3.07,
+       3.08,
+       3.14,
+       3.13,
+       2.97
+      ]
+     },
+     "pss_mib": {
+      "median": 1.25,
+      "min": 1.16,
+      "max": 1.29,
+      "n": 5,
+      "values": [
+       1.25,
+       1.24,
+       1.29,
+       1.29,
+       1.16
+      ]
+     },
+     "uss_mib": {
+      "median": 1.23,
+      "min": 1.13,
+      "max": 1.27,
+      "n": 5,
+      "values": [
+       1.23,
+       1.21,
+       1.27,
+       1.27,
+       1.13
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-mcp-remote -- npx -y mcp",
+       "rss_mib": 3.07,
+       "pss_mib": 1.25
+      }
+     ]
+    },
+    "after_call": {
+     "processes": {
+      "median": 4,
+      "min": 4,
+      "max": 4,
+      "n": 5,
+      "values": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     },
+     "rss_mib": {
+      "median": 224.43,
+      "min": 223.62,
+      "max": 227.98,
+      "n": 5,
+      "values": [
+       223.62,
+       224.12,
+       227.98,
+       224.71,
+       224.43
+      ]
+     },
+     "pss_mib": {
+      "median": 145.15,
+      "min": 136.37,
+      "max": 149.61,
+      "n": 5,
+      "values": [
+       145.15,
+       140.73,
+       149.61,
+       145.49,
+       136.37
+      ]
+     },
+     "uss_mib": {
+      "median": 112.94,
+      "min": 110.77,
+      "max": 117.47,
+      "n": 5,
+      "values": [
+       112.94,
+       113.53,
+       117.47,
+       112.59,
+       110.77
+      ]
+     },
+     "swap_pss_mib": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5,
+      "values": [
+       0.0,
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "example_tree": [
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --name bench-mcp-remote -- npx -y mcp",
+       "rss_mib": 3.2,
+       "pss_mib": 1.01
+      },
+      {
+       "comm": "sleepy-mcp",
+       "cmdline": "sleepy-mcp --internal-guard 3448891 /usr/bin/npx",
+       "rss_mib": 2.73,
+       "pss_mib": 0.53
+      },
+      {
+       "comm": "npm exec mcp-re",
+       "cmdline": "npm exec mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 111.69,
+       "pss_mib": 74.17
+      },
+      {
+       "comm": "node-MainThread",
+       "cmdline": "node ~/.cache/sleepy-release/bench-cache/npm/_npx/705d23756ff7dacc/node_modules/.bin/mcp-remote http://127.0.0.1:35781/mcp",
+       "rss_mib": 106.01,
+       "pss_mib": 69.45
+      }
+     ]
+    },
+    "call_s": {
+     "median": 1.2355,
+     "min": 1.1726,
+     "max": 1.5596,
+     "n": 5,
+     "values": [
+      1.5596,
+      1.2108,
+      1.2355,
+      1.237,
+      1.1726
+     ]
+    },
+    "call_returned_error": false,
+    "argv": [
+     "sleepy-mcp",
+     "--name",
+     "bench-mcp-remote",
+     "--",
+     "npx",
+     "-y",
+     "mcp-remote",
+     "http://127.0.0.1:35781/mcp"
+    ],
+    "served_from_cache_all_runs": true
+   },
+   "concurrent": {
+    "direct": {
+     "copies": 5,
+     "processes": 10,
+     "rss_mib": 1098.49,
+     "pss_mib": 582.59,
+     "uss_mib": 531.84,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 116.52,
+     "rss_per_copy_mib": 219.7,
+     "ok": true
+    },
+    "sleepy": {
+     "copies": 5,
+     "processes": 5,
+     "rss_mib": 15.57,
+     "pss_mib": 2.31,
+     "uss_mib": 1.14,
+     "swap_pss_mib": 0.0,
+     "pss_per_copy_mib": 0.46,
+     "rss_per_copy_mib": 3.11,
+     "ok": true
+    }
+   }
+  }
+ ],
+ "mcp_remote_http_log": [
+  [
+   "GET",
+   "/mcp",
+   null,
+   68
+  ],
+  [
+   "GET",
+   "/.well-known/oauth-protected-resource/mcp",
+   null,
+   17
+  ],
+  [
+   "GET",
+   "/.well-known/oauth-protected-resource",
+   null,
+   17
+  ],
+  [
+   "GET",
+   "/.well-known/oauth-authorization-server/mcp",
+   null,
+   17
+  ],
+  [
+   "GET",
+   "/.well-known/oauth-authorization-server",
+   null,
+   17
+  ],
+  [
+   "GET",
+   "/.well-known/openid-configuration/mcp",
+   null,
+   17
+  ],
+  [
+   "GET",
+   "/mcp/.well-known/openid-configuration",
+   null,
+   17
+  ],
+  [
+   "POST",
+   "/mcp",
+   "initialize",
+   34
+  ],
+  [
+   "POST",
+   "/mcp",
+   "notifications/initialized",
+   34
+  ],
+  [
+   "POST",
+   "/mcp",
+   "tools/list",
+   18
+  ],
+  [
+   "POST",
+   "/mcp",
+   "tools/call",
+   10
+  ]
+ ],
+ "multi_agent": {
+  "formula": "direct = N x S x per_server_tree; sleepy = N x S x (sleepy_idle + f x per_server_tree)",
+  "per_server_tree_pss_mib": 130.44,
+  "per_server_tree_rss_mib": 212.16,
+  "per_server_tree_pss_mib_concurrent": 107.93,
+  "per_server_choice": "median over the measured servers of each server's median idle tree PSS (RSS for the rss column)",
+  "per_server_by_id_pss_mib": {
+   "everything": 125.37,
+   "filesystem": 130.44,
+   "memory": 118.59,
+   "playwright": 163.74,
+   "chrome-devtools": 134.98,
+   "time-uvx": 104.4,
+   "mcp-remote": 144.64
+  },
+  "sleepy_idle_pss_mib": 1.48,
+  "sleepy_idle_rss_mib": 3.32,
+  "call_fractions": [
+   0.0,
+   0.1,
+   0.25,
+   1.0
+  ],
+  "rows": [
+   {
+    "sessions": 1,
+    "servers": 8,
+    "direct_pss_mib": 1043.5,
+    "direct_rss_sum_mib": 1697.3,
+    "direct_pss_mib_shared": 1043.5,
+    "sleepy_pss_mib_call_frac_0": 11.8,
+    "sleepy_pss_mib_call_frac_0.1": 116.2,
+    "sleepy_pss_mib_call_frac_0.25": 272.7,
+    "sleepy_pss_mib_call_frac_1": 1055.4
+   },
+   {
+    "sessions": 5,
+    "servers": 8,
+    "direct_pss_mib": 5217.6,
+    "direct_rss_sum_mib": 8486.4,
+    "direct_pss_mib_shared": 4317.2,
+    "sleepy_pss_mib_call_frac_0": 59.2,
+    "sleepy_pss_mib_call_frac_0.1": 581.0,
+    "sleepy_pss_mib_call_frac_0.25": 1363.6,
+    "sleepy_pss_mib_call_frac_1": 5276.8
+   },
+   {
+    "sessions": 10,
+    "servers": 8,
+    "direct_pss_mib": 10435.2,
+    "direct_rss_sum_mib": 16972.8,
+    "direct_pss_mib_shared": 8634.4,
+    "sleepy_pss_mib_call_frac_0": 118.4,
+    "sleepy_pss_mib_call_frac_0.1": 1161.9,
+    "sleepy_pss_mib_call_frac_0.25": 2727.2,
+    "sleepy_pss_mib_call_frac_1": 10553.6
+   },
+   {
+    "sessions": 20,
+    "servers": 8,
+    "direct_pss_mib": 20870.4,
+    "direct_rss_sum_mib": 33945.6,
+    "direct_pss_mib_shared": 17268.8,
+    "sleepy_pss_mib_call_frac_0": 236.8,
+    "sleepy_pss_mib_call_frac_0.1": 2323.8,
+    "sleepy_pss_mib_call_frac_0.25": 5454.4,
+    "sleepy_pss_mib_call_frac_1": 21107.2
+   }
+  ],
+  "assumptions": [
+   "every session (main agent or subagent) launches its own copy of every configured stdio server",
+   "f = fraction of (session, server) pairs where the session calls at least one tool on that server; that copy then costs a full server tree on top of the launcher",
+   "direct_pss_mib assumes every copy costs a single copy's PSS; direct_pss_mib_shared uses the measured per-copy PSS of 5 concurrent copies (shared library and binary pages split between copies), which is the better estimate for S > 1",
+   "per-server cost is the median measured server; a config with playwright/chrome-devtools-style servers costs more"
+  ]
+ }
+}

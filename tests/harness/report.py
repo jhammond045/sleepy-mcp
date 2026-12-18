@@ -4,6 +4,8 @@ from collections import Counter, defaultdict
 import json
 from pathlib import Path
 
+ROOTS = "notifications/roots/list_changed"
+
 
 def joined(values):
     return ", ".join(sorted(set(values)))
@@ -24,8 +26,10 @@ def fingerprint(paths, host):
             continue
         sessions = row["sessions"]
         profiles = sessions["cold"]["profiles"]
+        # agy sends roots/list_changed at racy points around discovery, so its position is not kept.
         pattern = dict(version=report["versions"][host], profiles=[sorted(p) for p in profiles],
-                       methods={phase: " ".join(s["methods"]) for phase, s in sessions.items()},
+                       methods={phase: " ".join(m for m in s["methods"] if m != ROOTS)
+                                for phase, s in sessions.items()},
                        era=[s["era"] for s in sessions.values()],
                        starts=[s["starts"] for s in sessions.values()],
                        acks=[s["acks"] for s in sessions.values()],
