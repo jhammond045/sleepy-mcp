@@ -629,7 +629,8 @@ class Install(unittest.TestCase):
         self.assertFalse(stray)
         self.assertEqual(set(found), {HIDE, SHOW, ERASE, UP[:-1]})
         self.assertEqual((r.out.count(HIDE), r.out.count(SHOW), r.out.count(UP)), (1, 1, 16))
-        self.assertLessEqual(r.at(SHOW) - r.at(HIDE), 1.7)
+        # 17 poses at 80 ms; macOS starts `sleep` slowly on some machines (0.2 s each was seen).
+        self.assertLessEqual(r.at(SHOW) - r.at(HIDE), 6.0 if sys.platform == "darwin" else 1.7)
         self.assertEqual(r.mode_before, r.mode_after)
         # After the cat, exactly what the installer says without a terminal.
         rest = r.out[len(animation()) + 1:].decode()

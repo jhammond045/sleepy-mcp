@@ -172,7 +172,9 @@ for doc in TRIPS:
 # same commands, the same output and the same files, once the launchers' own paths and the
 # temporary directory are written as placeholders. Check lines finish in any order, with timings.
 FAKE = str(HERE / "fake_server.py")
-SELVES = {tuple(PY): [" ".join(PY[:2] + [os.path.realpath(PY[2])]), os.path.realpath(PY[2])],
+# The Python launcher prints its interpreter as the resolved path (a Homebrew python is a symlink).
+SELVES = {tuple(PY): [" ".join(PY[:2] + [os.path.realpath(PY[2])]),
+                      " ".join([os.path.realpath(PY[0]), PY[1], os.path.realpath(PY[2])]), os.path.realpath(PY[2])],
           (binary,): [os.path.realpath(binary)]}
 
 
@@ -229,6 +231,9 @@ def admin_run(launch, root, args):
 def normal(launch, root, text):
     for self_path in SELVES[tuple(launch)]:
         text = text.replace(self_path, "<SELF>")
+    # Whatever spelling of its interpreter the Python launcher prints (Homebrew's versioned Cellar path
+    # is neither sys.executable nor its realpath), it is the same command as the binary's.
+    text = re.sub(r"(?<=\s)\S*python[0-9.]* -S <SELF>", "<SELF>", text)
     text = text.replace(str(root), "<ROOT>")
     # Check results arrive as they finish: sort them, with any "last output" line kept with its own.
     text = re.sub(r"started in [0-9.]+m?s", "started in <T>", text)

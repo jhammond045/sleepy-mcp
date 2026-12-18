@@ -96,12 +96,22 @@ def run_term(argv, env, cwd=None, stdin="tty", size=None, ctty=True, act=None, t
         while time.monotonic() < deadline:
             ready, _, _ = select.select([master], [], [], 0.02)
             if ready:
-                data = os.read(master, 65536)
-                chunks.append((time.monotonic() - start, data))
-                out += data
-                quiet_since = None
-                if not done:
-                    done = act(out, master, proc)
+                try:
+                    data = os.read(master, 65536)
+                except OSError:
+                    data = b""
+                if data:
+                    chunks.append((time.monotonic() - start, data))
+                    out += data
+                    quiet_since = None
+                    if not done:
+                        done = act(out, master, proc)
+                    continue
+                # End of file: macOS reports the master readable for good once the program's session
+                # is gone, so there is nothing more to read.
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.01)
                 continue
             if proc.poll() is not None:
                 quiet_since = quiet_since or time.monotonic()
@@ -110,8 +120,16 @@ def run_term(argv, env, cwd=None, stdin="tty", size=None, ctty=True, act=None, t
         else:
             proc.kill()
         status = proc.wait()
-        after = termios.tcgetattr(slave)[3]
-        pending = struct.unpack("i", fcntl.ioctl(slave, termios.FIONREAD, b"\0\0\0\0"))[0]
+        # macOS revokes the slave once its session leader has gone (ENOTTY); the master still reports
+        # the same terminal settings, and nothing typed can be pending any more.
+        try:
+            after = termios.tcgetattr(slave)[3]
+        except termios.error:
+            after = termios.tcgetattr(master)[3]
+        try:
+            pending = struct.unpack("i", fcntl.ioctl(slave, termios.FIONREAD, b"\0\0\0\0"))[0]
+        except OSError:
+            pending = 0
         return Run(status, chunks, before, after, pending)
     finally:
         os.close(master)
