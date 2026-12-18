@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /sleepy-mcp/
+Sitemap: https://jhammond045.github.io/sleepy-mcp/sitemap.xml

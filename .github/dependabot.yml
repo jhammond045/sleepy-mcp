@@ -1,0 +1,22 @@
+# Weekly, grouped update proposals. Every proposal goes through CI and review like any other change;
+# workflow actions stay pinned to commit SHAs (Dependabot updates the SHA and its version comment).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: deps

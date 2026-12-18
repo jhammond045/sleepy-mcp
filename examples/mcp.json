@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "sleepy-mcp",
+      "args": ["--name", "playwright", "--", "npx", "-y", "@playwright/mcp@latest", "--headless"]
+    },
+    "slack": {
+      "command": "sleepy-mcp",
+      "args": ["--name", "slack", "--idle-stop", "300", "--stateless", "--", "npx", "-y", "some-slack-mcp"]
+    }
+  }
+}

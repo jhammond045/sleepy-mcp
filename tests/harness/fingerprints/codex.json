@@ -1,0 +1,147 @@
+{
+  "dual": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "2026",
+        "2026",
+        "2026"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "server/discover tools/list tools/call",
+        "cold": "server/discover tools/list",
+        "warm": "server/discover tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "clientCapabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "codex-cli 0.177.4"
+    }
+  ],
+  "everything": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "2026",
+        "2026",
+        "2026"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "server/discover tools/list tools/call",
+        "cold": "server/discover tools/list",
+        "warm": "server/discover tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "clientCapabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "codex-cli 0.177.4"
+    }
+  ],
+  "legacy": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "server/discover initialize notifications/initialized tools/list tools/call",
+        "cold": "server/discover initialize notifications/initialized tools/list",
+        "warm": "server/discover initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "clientCapabilities",
+          "clientInfo",
+          "protocolVersion"
+        ],
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "codex-cli 0.177.4"
+    }
+  ],
+  "modern": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "2026",
+        "2026",
+        "2026"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "server/discover tools/list tools/call",
+        "cold": "server/discover tools/list",
+        "warm": "server/discover tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "clientCapabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "codex-cli 0.177.4"
+    }
+  ]
+}

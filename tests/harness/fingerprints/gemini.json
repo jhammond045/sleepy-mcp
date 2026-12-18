@@ -1,0 +1,152 @@
+{
+  "dual": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized tools/list tools/call",
+        "cold": "initialize notifications/initialized tools/list",
+        "warm": "initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "0.73.0"
+    }
+  ],
+  "everything": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized prompts/list tools/list resources/list tools/call tools/list",
+        "cold": "initialize notifications/initialized prompts/list tools/list tools/list resources/list",
+        "warm": "initialize notifications/initialized prompts/list tools/list resources/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "0.73.0"
+    }
+  ],
+  "legacy": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized tools/list tools/call",
+        "cold": "initialize notifications/initialized tools/list",
+        "warm": "initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "0.73.0"
+    }
+  ],
+  "modern": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": false,
+      "era": [
+        "none",
+        "none",
+        "none"
+      ],
+      "errors": [
+        "cold: missing echo listing",
+        "cold: echo not offered to model",
+        "warm: missing echo listing",
+        "warm: echo not offered to model",
+        "call: starts 0 (expected 1)",
+        "call: call count",
+        "call: missing echo listing",
+        "call: missing echo result or final answer",
+        "call: echo not offered to model"
+      ],
+      "methods": {
+        "call": "initialize",
+        "cold": "initialize",
+        "warm": "initialize"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        0
+      ],
+      "version": "0.73.0"
+    }
+  ]
+}

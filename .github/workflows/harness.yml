@@ -1,0 +1,62 @@
+# Draft only. Validate npm package layout, CLI pins and Linux user namespaces
+# on a disposable runner before enabling the weekly schedule. The job runs only when the repository
+# variable SLEEPY_HARNESS_ENABLED is set to "true" (Settings > Secrets and variables > Variables).
+# The drift job installs the latest host CLIs on purpose. It must never receive secrets, write
+# permissions or a persisted checkout token, and its results are compared, never auto-applied.
+# Actions are pinned to commit SHAs (see ci.yml for how they were resolved and how to update them).
+name: harness (draft)
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '17 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  track-latest:
+    if: vars.SLEEPY_HARNESS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare private npm prefix and run mock sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$HOME/.cache/sleepy-mcp-harness"
+          export SLEEPY_HARNESS_TOOLS="$root/tools" SLEEPY_MCP_SDK="$root/tools/sdk"
+          export CARGO_TARGET_DIR="$HOME/.cache/sleepy-mcp-build"
+          export SLEEPY_MCP_BIN="$CARGO_TARGET_DIR/release/sleepy-mcp" SLEEPY_HARNESS_REQUIRE=1
+          mkdir -p "$SLEEPY_MCP_SDK" "$root/tmp"
+          export TMPDIR="$root/tmp" npm_config_cache="$root/tools/npm-cache"
+          command -v bwrap
+          test -x /usr/bin/node
+          cargo build --locked --release -j2
+          npm install --prefix "$SLEEPY_MCP_SDK" --ignore-scripts --no-fund --no-audit \
+            @modelcontextprotocol/server-everything@2.4.1
+          npm install --prefix "$SLEEPY_HARNESS_TOOLS" --include=optional --ignore-scripts --no-fund --no-audit \
+            @anthropic-ai/claude-code@latest @openai/codex@latest \
+            @google/gemini-cli@latest @earendil-works/pi-coding-agent@latest
+          # Known incompatible pairs fail the strict runner. Compare every result
+          # with the reviewed patterns, including failures, without updating pins.
+          status=0
+          python3 -B tests/harness/run.py --track-latest --report "$root/latest.json" || status=$?
+          test "$status" -le 1 && test -s "$root/latest.json" || exit 1
+          for host in claude codex gemini pi; do
+            python3 -B tests/harness/report.py --fingerprint "$host" "$root/latest.json" > "$root/$host.json"
+            diff -u "tests/harness/fingerprints/$host.json" "$root/$host.json"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: harness-summary
+          path: ~/.cache/sleepy-mcp-harness/latest.json

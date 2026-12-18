@@ -1,0 +1,58 @@
+name: Bug report
+description: sleepy-mcp did something wrong (a crash, a wrong answer, a server that never stops, a broken config edit).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste secrets.** Replace tokens, API keys, account names, private tool listings and file paths you would rather not share with placeholders, in every field and attachment below. Logs from sleepy-mcp, the server and the host can contain all of these.
+
+        For a suspected security problem, use [private vulnerability reporting](https://github.com/jhammond045/sleepy-mcp/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest command, config entry or wire trace that shows the problem.
+      placeholder: |
+        1. sleepy-mcp wrap .mcp.json --in-place
+        2. claude -p "..."
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: sleepy-mcp version and launcher
+      description: Output of `sleepy-mcp --version`, and whether you use the Rust binary or the Python script (with `python3 --version`).
+      placeholder: sleepy-mcp 0.3.0 (Rust binary)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and architecture
+      placeholder: Ubuntu 26.04 x86-64 / macOS 27.2 arm64 / Windows 11 x86-64
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host (client) and version
+      placeholder: Claude Code 2.1.348
+  - type: input
+    id: server
+    attributes:
+      label: MCP server and version
+      placeholder: "@modelcontextprotocol/server-everything 2.4.1 via npx"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)
+      description: Relevant output with `--verbose` (or `SLEEPY_MCP_LOG=1`), from the host's MCP log. Redact secrets first.
+      render: text

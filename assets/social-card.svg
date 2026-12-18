@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Regenerate from the repository root with librsvg and ImageMagick:
+       rsvg-convert assets/social-card.svg | magick - +dither -colors 112 -strip -quality 90 PNG8:site/social-card.png
+  -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#101128"/>
+      <stop offset="1" stop-color="#343460"/>
+    </linearGradient>
+    <path id="sp" d="M0-10Q1.5-1 7 0 1 1 0 10-1 1-7 0-1-1 0-10"/>
+    <pattern id="dots" width="800" height="520" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#d4c9fa" stroke-linecap="round">
+        <path opacity=".55" stroke-width="2" d="M49 151h0m62 197h0M352 272h0M412 46h0M608 246h0M785 390h0M583 460h0M782 81h0M622 59h0M511 380h0M260 16h0M371 493h0M202 239h0M28 431h0M524 116h0M345 131h0M724 226h0M203 486h0M95 36h0M710 154h0M644 325h0"/>
+        <path opacity=".4" d="M93 146h0M563 151h0M458 293h0M197 267h0M317 472h0M227 25h0M181 68h0M28 318h0M671 116h0M152 370h0M588 412h0M294 152h0M574 480h0M717 475h0M59 61h0M482 170h0M304 48h0M78 391h0M188 386h0M445 428h0M675 276h0M644 42h0M729 180h0M98 242h0M778 102h0M311 356h0M650 231h0M377 212h0M492 472h0M8 170h0M168 477h0M704 48h0M455 85h0M40 466h0M690 376h0"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <g transform="translate(0 446) scale(.834)">
+    <defs>
+      <path id="fir" d="m0 0-2 9-2 3 2-1-2 7-3 4 4-2-3 7-4 5 5-2-2 6-6 7 7-2-4 8-7 7 11-4-5 9-8 8 12-4-4 9-11 8 19-5-1 11h8L3 77l18 5-9-8-5-10 11 5-9-10-2-6 10 3-7-8-4-8 8 4-8-11-1-4 6 3-6-9-1-3 4 3-5-9 2 1Z"/>
+      <g id="wood">
+        <use xlink:href="#fir" transform="translate(4 26) scale(.7)"/>
+        <use xlink:href="#fir" transform="translate(23 9) scale(.9)"/>
+        <use xlink:href="#fir" transform="translate(41 31) scale(.65)"/>
+        <use xlink:href="#fir" transform="translate(54 42) scale(.5)"/>
+        <use xlink:href="#fir" transform="translate(69 18) scale(.8)"/>
+        <use xlink:href="#fir" transform="translate(86 36) scale(.6)"/>
+        <use xlink:href="#fir" transform="translate(99 30) scale(.7)"/>
+        <path d="M0 75h100v35H0z"/>
+      </g>
+      <g id="pines">
+        <use xlink:href="#wood" transform="translate(0 0) scale(1.1)"/>
+        <use xlink:href="#wood" transform="translate(104 26) scale(.9)"/>
+        <use xlink:href="#wood" transform="translate(190 52) scale(.7)"/>
+        <use xlink:href="#wood" transform="translate(255 79) scale(.48)"/>
+      </g>
+    </defs>
+    <path fill="#7972c8" opacity=".26" d="M0 17 45 50l32-9 70 32 54-4 84 37 107 10 117 28 120-17 67-31 29 3 106-58 25 6 30-16 72 44 43 8 45 28 113-69 30-3 28-20 89 52L1440 5v215H0Z"/>
+    <path fill="#756cb3" opacity=".22" d="m693 121 138-80 25 6 30-16-36 50 1-21-32 22 4-16-56 38 5-15Zm375-10 121-72 28-20-61 70 6-24-50 38Z"/>
+    <path fill="#494585" opacity=".6" d="M0 65q35-20 98-5l141 55 65-12 46 5 157 54 139-41 44-1 84-24 41 1 85-27 94 30 100-8 132-35 72 8 142-37v192H0Z"/>
+    <path fill="#303267" d="M0 64q50 1 146 40l101 31q89 5 144 26l120-21 126 21 117-6 81-36 90-11 43-16 168 41 112-42 72-5 120-44v178H0Z"/>
+    <g fill="#222447">
+      <use xlink:href="#pines" transform="translate(0 51) scale(.92 .73)"/>
+      <use xlink:href="#pines" transform="translate(1440 28) scale(-1.35 .84)"/>
+      <path d="M0 82q176 46 287 57l210 38q162 1 322-30 89-31 175-27l110 16 181-40 155-20v144H0Z"/>
+    </g>
+    <g fill="#14162f">
+      <use xlink:href="#pines" transform="translate(0 51) scale(1.3 1.1)"/>
+      <use xlink:href="#pines" transform="translate(1440 28) scale(-1.4 1.15)"/>
+      <use xlink:href="#fir" transform="translate(1398 1) scale(1.45)"/>
+      <use xlink:href="#fir" transform="translate(1318 36) scale(1.2)"/>
+      <path d="M0 122q127 17 303 50t496 9q283-7 394-35l247-42v116H0Z"/>
+    </g>
+  </g>
+  <g transform="translate(72 122) scale(1.72)">
+    <path fill="#b7adff" stroke="#6655b1" stroke-width="1.2" d="M4 21 5 7Q5 4 8 6l9 7q5-1 9 0l9-7q3-2 3 1l1 14q6 16-17 16T4 21Z"/>
+    <g fill="none" stroke="#25204c" stroke-width="2.3" stroke-linecap="round">
+      <path d="M9 23q3 4 6 0m13 0q3 4 6 0M18 28q2 3 3.5 0 2 3 3.5 0"/>
+    </g>
+  </g>
+  <text x="169" y="179" font-family="Liberation Mono" font-weight="bold" letter-spacing="-2" font-size="58" fill="#d0c5ff">sleepy-mcp</text>
+  <g font-family="Liberation Sans" font-weight="bold" font-size="66" letter-spacing="-2.5" fill="#f6f5ff">
+    <text x="77" y="275">Your MCP servers</text>
+    <text x="77" y="348"><tspan font-family="Liberation Serif" font-size="75" font-style="italic" font-weight="normal" fill="#bdaeff">nap</tspan> until an agent</text>
+    <text x="77" y="421">actually needs them.</text>
+  </g>
+  <g fill="none" stroke="#6964a2" opacity=".65">
+    <circle cx="923" cy="275" r="184"/>
+    <circle cx="923" cy="275" r="205" stroke-dasharray="2 9"/>
+  </g>
+  <g fill="#c1b1ff">
+    <use xlink:href="#sp" x="730" y="192"/>
+    <use xlink:href="#sp" x="1117" y="249"/>
+    <use xlink:href="#sp" x="822" y="119"/>
+    <use xlink:href="#sp" x="1048" y="416"/>
+    <use xlink:href="#sp" x="815" y="422"/>
+    <use xlink:href="#sp" x="668" y="331"/>
+  </g>
+  <g fill="#ffe8b0">
+    <path d="M1045 95a48 48 0 1 0 48 69 48 48 0 0 1-48-69Z"/>
+    <use xlink:href="#sp" x="1075" y="122"/>
+  </g>
+  <g xml:space="preserve" font-family="Liberation Mono" font-weight="bold" font-size="22">
+    <text x="742" y="224" fill="#bcaaff">                   Z</text>
+    <text x="742" y="246" fill="#bcaaff">               z</text>
+    <text x="742" y="268" fill="#bcaaff">            z</text>
+    <text x="742" y="290" fill="#fffaf7">   /\_____/\      .-"""-.</text>
+    <text x="742" y="312" fill="#fffaf7">  /         \__.-'       '.</text>
+    <text x="742" y="334" fill="#fffaf7"> (  -     -  )       __    )</text>
+    <text x="742" y="356" fill="#fffaf7">= \    w    / =   .-'  )  /</text>
+    <text x="742" y="378" fill="#fffaf7">   '(_)-(_)'-----(_____.-'</text>
+  </g>
+  <path fill="none" stroke="#817ac4" stroke-width="2" stroke-linecap="round" d="M748 384h40m34-3h186m18 4h40m-205 13h75m23 0h27"/>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 220" preserveAspectRatio="none">
+  <defs>
+    <path id="fir" d="m0 0-2 9-2 3 2-1-2 7-3 4 4-2-3 7-4 5 5-2-2 6-6 7 7-2-4 8-7 7 11-4-5 9-8 8 12-4-4 9-11 8 19-5-1 11h8L3 77l18 5-9-8-5-10 11 5-9-10-2-6 10 3-7-8-4-8 8 4-8-11-1-4 6 3-6-9-1-3 4 3-5-9 2 1Z"/>
+    <g id="wood">
+      <use xlink:href="#fir" transform="translate(4 26) scale(.7)"/>
+      <use xlink:href="#fir" transform="translate(23 9) scale(.9)"/>
+      <use xlink:href="#fir" transform="translate(41 31) scale(.65)"/>
+      <use xlink:href="#fir" transform="translate(54 42) scale(.5)"/>
+      <use xlink:href="#fir" transform="translate(69 18) scale(.8)"/>
+      <use xlink:href="#fir" transform="translate(86 36) scale(.6)"/>
+      <use xlink:href="#fir" transform="translate(99 30) scale(.7)"/>
+      <path d="M0 75h100v35H0z"/>
+    </g>
+    <g id="pines">
+      <use xlink:href="#wood" transform="translate(0 0) scale(1.1)"/>
+      <use xlink:href="#wood" transform="translate(104 26) scale(.9)"/>
+      <use xlink:href="#wood" transform="translate(190 52) scale(.7)"/>
+      <use xlink:href="#wood" transform="translate(255 79) scale(.48)"/>
+    </g>
+  </defs>
+  <path fill="#7972c8" opacity=".26" d="M0 17 45 50l32-9 70 32 54-4 84 37 107 10 117 28 120-17 67-31 29 3 106-58 25 6 30-16 72 44 43 8 45 28 113-69 30-3 28-20 89 52L1440 5v215H0Z"/>
+  <path fill="#756cb3" opacity=".22" d="m693 121 138-80 25 6 30-16-36 50 1-21-32 22 4-16-56 38 5-15Zm375-10 121-72 28-20-61 70 6-24-50 38Z"/>
+  <path fill="#494585" opacity=".6" d="M0 65q35-20 98-5l141 55 65-12 46 5 157 54 139-41 44-1 84-24 41 1 85-27 94 30 100-8 132-35 72 8 142-37v192H0Z"/>
+  <path fill="#303267" d="M0 64q50 1 146 40l101 31q89 5 144 26l120-21 126 21 117-6 81-36 90-11 43-16 168 41 112-42 72-5 120-44v178H0Z"/>
+  <g fill="#222447">
+    <use xlink:href="#pines" transform="translate(0 51) scale(.92 .73)"/>
+    <use xlink:href="#pines" transform="translate(1440 28) scale(-1.35 .84)"/>
+    <path d="M0 82q176 46 287 57l210 38q162 1 322-30 89-31 175-27l110 16 181-40 155-20v144H0Z"/>
+  </g>
+  <g fill="#14162f">
+    <use xlink:href="#pines" transform="translate(0 51) scale(1.3 1.1)"/>
+    <use xlink:href="#pines" transform="translate(1440 28) scale(-1.4 1.15)"/>
+    <use xlink:href="#fir" transform="translate(1398 1) scale(1.45)"/>
+    <use xlink:href="#fir" transform="translate(1318 36) scale(1.2)"/>
+    <path d="M0 122q127 17 303 50t496 9q283-7 394-35l247-42v116H0Z"/>
+  </g>
+</svg>

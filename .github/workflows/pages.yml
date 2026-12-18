@@ -1,0 +1,76 @@
+name: Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "install.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Runs only once Pages is enabled: set the repository variable SLEEPY_PAGES_ENABLED to 'true'.
+    if: ${{ vars.SLEEPY_PAGES_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check installer and self-contained site
+        run: |
+          test -f install.sh && test -s install.sh || { echo "Missing or empty install.sh" >&2; exit 1; }
+          python3 - <<'PY'
+          import html
+          import re
+          from pathlib import Path
+
+          # Permit project links, our canonical URLs and XML namespaces. Remote
+          # scripts, fonts, CSS imports, images and protocol-relative URLs fail.
+          for path in Path("site").rglob("*"):
+              if path.is_symlink():
+                  raise SystemExit(f"Symlink in site: {path}")
+              if not path.is_file() or path.suffix == ".png":
+                  continue
+              text = html.unescape(path.read_text(encoding="utf-8"))
+              if path.suffix == ".html":
+                  text = re.sub(r'<a\s+href="https://github\.com/jhammond045/sleepy-mcp(?:/[^"]*)?"', "", text)
+              text = re.sub(r'xmlns(?::xlink)?="http://www\.(?:w3\.org/(?:2000/svg|1999/xlink)|sitemaps\.org/schemas/sitemap/0\.9)"', "", text)
+              text = text.replace("https://jhammond045.github.io/sleepy-mcp/", "")
+              if re.search(r"(?:[a-z][\w+.-]*:)?//[^/\s]", text, re.I):
+                  raise SystemExit(f"Unexpected external URL in {path}")
+          PY
+      - name: Assemble Pages artifact
+        run: |
+          mkdir _site
+          cp -R site/. _site/
+          cp install.sh _site/install.sh
+          test -s _site/install.sh
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

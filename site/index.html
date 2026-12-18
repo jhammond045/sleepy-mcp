@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>sleepy-mcp · Start MCP servers on demand</title>
+  <meta name="description" content="Your MCP servers nap until an agent actually needs them. A small stdio proxy for Claude Code, Codex CLI, Gemini CLI, pi and other MCP hosts.">
+  <link rel="canonical" href="https://jhammond045.github.io/sleepy-mcp/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="sleepy-mcp · Start MCP servers on demand">
+  <meta property="og:description" content="Your MCP servers nap until an agent actually needs them.">
+  <meta property="og:url" content="https://jhammond045.github.io/sleepy-mcp/">
+  <meta property="og:image" content="https://jhammond045.github.io/sleepy-mcp/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="sleepy-mcp and a sleeping ASCII cat under a crescent moon">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="sleepy-mcp">
+  <meta name="twitter:description" content="Your MCP servers nap until an agent actually needs them.">
+  <meta name="twitter:image" content="https://jhammond045.github.io/sleepy-mcp/social-card.png">
+  <meta name="twitter:image:alt" content="sleepy-mcp and a sleeping ASCII cat under a crescent moon">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="sky">
+    <header class="wrap">
+      <a class="brand" href="./"><img src="favicon.svg" width="36" height="33" alt="">sleepy-mcp</a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#setup">Setup</a>
+        <a href="#clients">Clients</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="actions">
+        <a href="https://github.com/jhammond045/sleepy-mcp" class="github">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.5 21.43c.55.1.75-.24.75-.53v-2.08c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.69 2.58 1.2 3.21.92.1-.71.38-1.2.7-1.48-2.44-.28-5-1.22-5-5.44 0-1.2.42-2.18 1.13-2.95-.12-.27-.5-1.39.1-2.9 0 0 .92-.3 3.02 1.12a10.5 10.5 0 0 1 5.5 0c2.1-1.42 3.02-1.12 3.02-1.12.6 1.51.22 2.63.1 2.9.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.74 1.01.74 2.04v3.06c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button type="button" class="theme icon" aria-label="Switch theme" hidden>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="tagline">
+        <div class="intro">
+          <p class="eyebrow">A lazy-start proxy for stdio MCP</p>
+          <h1 id="tagline">Your MCP servers <br><em>nap</em> until an agent <br>actually needs them.</h1>
+          <p class="lede">sleepy-mcp answers tool listings from a local cache. The first tool call wakes the real server.</p>
+        </div>
+        <figure class="scene">
+          <figcaption class="sr">The sleepy-mcp cat curls up under a crescent moon.</figcaption>
+          <svg class="night" aria-hidden="true" viewBox="0 0 480 410">
+            <defs>
+              <path id="spark" d="M0-10Q1.5-1 7 0 1 1 0 10-1 1-7 0-1-1 0-10"/>
+              <linearGradient id="mist" x2="0" y2="1">
+                <stop stop-color="var(--cloud)" stop-opacity=".8"/>
+                <stop offset="1" stop-color="var(--cloud)" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="shine" x2=".7" y2="1">
+                <stop stop-color="#fffef3"/>
+                <stop offset="1" stop-color="#ffe0a4"/>
+              </linearGradient>
+            </defs>
+            <g class="orbit" fill="none">
+              <circle cx="240" cy="205" r="189" stroke-dasharray="2 9"/>
+              <circle cx="240" cy="205" r="169"/>
+              <path d="M70 192a171 171 0 0 1 64-121m192 282a171 171 0 0 0 59-55" stroke-width="3"/>
+            </g>
+            <g class="crescent" transform="translate(22 -14)">
+              <path fill="url(#shine)" d="M365 44a42 42 0 1 0 41 60 41 41 0 0 1-41-60Z"/>
+              <use href="#spark" x="390" y="67" fill="#ffe7aa"/>
+            </g>
+            <g class="starlight">
+              <use href="#spark" x="87" y="101"/><use href="#spark" x="444" y="227"/>
+              <use href="#spark" x="37" y="251"/><use href="#spark" x="249" y="36"/>
+              <use href="#spark" x="394" y="332"/><use href="#spark" x="134" y="366"/>
+              <path d="M18 140h7m-3.5-3.5v7M172 63h8m-4-4v8M404 165h9m-4-4v8M69 329h9m-4-4v8M288 385h8m-4-4v8" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="172" cy="30" r="3"/><circle cx="430" cy="122" r="2"/>
+              <circle cx="80" cy="157" r="2"/><circle cx="344" cy="364" r="3"/>
+            </g>
+            <g class="cloud">
+              <path fill="url(#mist)" d="M33 318q6-22 37-20 10-18 39-13 27-12 51 0h147q18-9 46-1 42-11 58 13 24 0 36 21-45 16-91 9-81 33-236 6-40 8-87-15Z"/>
+              <path fill="none" stroke="currentColor" stroke-width="2" d="M33 318q6-22 37-20 10-18 39-13 27-12 51 0m147 0q18-9 46-1 42-11 58 13 24 0 36 21"/>
+              <path d="M100 306h43m34 25h77m77-21h44M38 319h22m324-17h23m-130 29h15M88 306h2" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+            </g>
+          </svg>
+          <pre aria-hidden="true" id="cat">                   Z
+               z
+            z
+   /\_____/\      .-"""-.
+  /         \__.-'       '.
+ (  -     -  )       __    )
+= \    w    / =   .-'  )  /
+   '(_)-(_)'-----(_____.-'
+         sleepy-mcp</pre>
+          <button type="button" class="motion icon" aria-label="Pause cat animation" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
+          </button>
+        </figure>
+        <div class="installer" id="install">
+          <div class="command">
+            <code id="command">curl -fsSL https://jhammond045.github.io/sleepy-mcp/install.sh | sh</code>
+            <button type="button" class="copy" aria-label="Copy install command" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <span class="feedback" role="status"></span>
+          <div class="options">
+            <details>
+              <summary>Inspect first</summary>
+              <div class="inspect">
+                <p>Download <a href="install.sh" download>install.sh</a>, read it, then run it if you trust it. Releases are unsigned.</p>
+                <pre><code>curl -fsSLO https://jhammond045.github.io/sleepy-mcp/install.sh
+less install.sh
+sh install.sh</code></pre>
+              </div>
+            </details>
+            <a href="#methods">Other install methods <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </section>
+      <div class="horizon" aria-hidden="true"></div>
+      <div class="ground">
+        <section class="wrap block" id="how">
+          <div class="split">
+            <div>
+              <p class="eyebrow">How it works</p>
+              <h2>Why start every server?</h2>
+            </div>
+            <p>Agent hosts start every configured stdio server just to ask what it can do. Ten servers in three sessions can mean thirty processes, even if you never call a tool.</p>
+          </div>
+          <div class="flow">
+            <div class="node">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="m9 12 4 4-4 4m8 0h5"/></svg>
+              <div><h3>Agent host</h3><p>Asks for tools</p></div>
+            </div>
+            <div class="node proxy">
+              <img src="favicon.svg" alt="" width="44" height="40">
+              <div><h3>sleepy-mcp</h3><p>One proxy per server</p></div>
+            </div>
+            <div class="routes">
+              <div class="node">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="11" ry="4.5"/><path d="M5 8v16a11 4.5 0 0 0 22 0V8M5 16a11 4.5 0 0 0 22 0"/></svg>
+                <div><h3>Local cache</h3><p>Handshake and tool list</p></div>
+              </div>
+              <div class="node">
+                <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="26" height="10" rx="3"/><rect x="3" y="18" width="26" height="10" rx="3"/><path d="M8 9h1m-1 14h1m9-14h5m-5 14h5"/></svg>
+                <div><h3>Real server</h3><p>Starts on demand</p></div>
+              </div>
+            </div>
+          </div>
+          <p class="note">Each client's first session starts the server once to fill that client's cache. After that, sleepy-mcp can answer discovery requests itself. Calls, reads and cache misses go to the real server.</p>
+        </section>
+        <section class="wrap block numbers" id="numbers">
+          <div>
+            <p class="eyebrow">Benchmarks</p>
+            <h2>With a warm cache</h2>
+          </div>
+          <div class="metrics">
+            <div>
+              <h3>Time to list tools</h3>
+              <strong>3 ms</strong>
+              <p>vs. 0.33–0.37 s starting directly</p>
+            </div>
+            <div>
+              <h3>Idle memory</h3>
+              <strong>1.2 MiB</strong>
+              <p>vs. 89 MiB for one Node process</p>
+            </div>
+          </div>
+          <p class="note">Median of three runs on Linux x86-64 with the static Rust launcher and server-everything 2.4.1 installed locally. No package download or tool call. Memory varies with the build and schema size. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md">See the evidence</a>.</p>
+        </section>
+        <section class="wrap block split" id="setup">
+          <div>
+            <p class="eyebrow">Setup</p>
+            <h2>Review and wrap your servers.</h2>
+            <p>Close running agent sessions first. Run <code>sleepy-mcp setup</code> to find client configs, review the servers and confirm changes. Each edit saves a backup.</p>
+            <p>Setup offers to start each newly wrapped user server once, to check that it starts and to pre-download its packages (project servers are skipped). It does not fill your clients' caches: each client fills its own in its first session.</p>
+            <p>Run <code>sleepy-mcp status</code> to check your setup. To undo wrapping, use <code>sleepy-mcp unwrap --all</code>.</p>
+            <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md#client-configurations">Client configuration guide <span aria-hidden="true">↗</span></a>
+          </div>
+          <figure class="terminal">
+            <figcaption>Setup example · abridged</figcaption>
+            <pre><code><b>$</b> sleepy-mcp setup
+
+<span>CLIENT       FILE                  STDIO</span>
+Claude Code  ~/.claude.json            1
+Codex CLI    ~/.codex/config.toml      1
+
+  To wrap:
+    ~/.claude.json: files
+    ~/.codex/config.toml: time
+
+Wrap 2 servers in 2 files? [y/N] <b>y</b>
+
+Start each of the 2 newly wrapped
+servers once now, to check they start
+and pre-download their packages? [Y/n] <b>y</b>
+Started 2 of 2.</code></pre>
+          </figure>
+        </section>
+        <section class="wrap block" id="clients">
+          <p class="eyebrow">Compatibility</p>
+          <h2>Supported clients</h2>
+          <table>
+            <caption>Real Linux CLIs tested with a local mock model. <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/COMPATIBILITY.md#hosts-automated">Test results</a></caption>
+            <thead><tr><th scope="col">Client</th><th scope="col">Status</th><th scope="col">What to expect</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Claude Code <small>2.1.348</small></th><td><span class="verified">Verified</span></td><td>No warm start without a tool call in the tests.</td></tr>
+              <tr><th scope="row">Codex CLI <small>0.177.4</small></th><td><span class="verified">Verified</span></td><td>Allow extra time for cold package downloads.</td></tr>
+              <tr><th scope="row">Gemini CLI <small>0.73.0</small></th><td><span class="limited">Verified with limits</span></td><td>Servers with resources start every session. Servers that only speak the 2026-07-28 protocol don’t work.</td></tr>
+              <tr><th scope="row">pi <small>1.10.0</small></th><td><span class="verified">Verified</span></td><td>One extra cold start with a 2026-07-28-only server.</td></tr>
+              <tr><th scope="row">Desktop apps and IDEs</th><td><span>Expected</span></td><td>Claude Desktop, Cursor, Windsurf, VS Code / Copilot, Zed, Cline, Roo, Kilo and Continue use stdio. The apps haven’t been run. Edit Continue’s YAML by hand.</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="wrap block split" id="methods">
+          <div>
+            <p class="eyebrow">Installation</p>
+            <h2>Other install methods</h2>
+            <a href="#install">Back to the one-liner <span aria-hidden="true">↑</span></a>
+          </div>
+          <dl>
+            <dt>Cargo Binstall</dt><dd><code>cargo binstall sleepy-mcp</code></dd>
+            <dt>Build from source with Rust 1.85+</dt><dd><code>cargo install --locked sleepy-mcp</code></dd>
+            <dt>Prebuilt binaries</dt><dd>Download a Linux or macOS binary and <code>SHA256SUMS</code> from <a href="https://github.com/jhammond045/sleepy-mcp/releases">GitHub Releases</a>.</dd>
+            <dt>Python 3.8+ fallback</dt><dd>Save <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/python/sleepy_mcp.py">the single-file script</a> and use <code>python3 sleepy_mcp.py</code> in place of <code>sleepy-mcp</code>. It uses only the standard library and takes more time and memory.</dd>
+          </dl>
+        </section>
+        <section class="wrap block split" id="faq">
+          <div>
+            <p class="eyebrow">FAQ</p>
+            <h2>Common questions</h2>
+            <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/KNOWN-LIMITATIONS.md">All known limitations <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="questions">
+            <details>
+              <summary>Is curl | sh safe?</summary>
+              <p>It runs downloaded code with your permissions. Read <a href="install.sh">the script</a> first. Checksums detect corruption, but releases aren’t signed yet. Someone who replaces a binary could also replace its checksum.</p>
+            </details>
+            <details>
+              <summary>Does it change what my agent can do?</summary>
+              <p>No. The proxy reuses the server’s own handshake and eligible listings. Calls and reads always go to the live server. A prompt or resource read, a cursor page, a cache miss or a notification can also wake it.</p>
+              <p><code>--idle-stop</code> is off by default. Leave it off for browsers, REPLs and servers that push updates. Restarts lose in-memory state and can miss subscriptions.</p>
+            </details>
+            <details>
+              <summary>What if a tool list is stale?</summary>
+              <p>Run <code>sleepy-mcp forget NAME</code> after upgrading a server, or use <code>--refresh</code> for one session. Entries expire after seven days by default. Package updates behind <code>npx</code> or <code>uvx</code> can go unnoticed. A long-held cache lock during an upgrade can also leave an old listing under a new key.</p>
+            </details>
+            <details>
+              <summary>Can I use multiple accounts?</summary>
+              <p>Wrapping keys the cache on variables in the entry’s <code>env</code>. Use <code>--cache-key-env</code> for inherited account variables. The cache can’t see changes in token files, keychains or default profiles. Use <code>--no-cache</code> for sensitive or dynamically authorized listings.</p>
+            </details>
+            <details>
+              <summary>Where does my data go?</summary>
+              <p>The per-user cache stores listings, schemas and instructions in plain text in a private directory. The server runs with your permissions. Only use trusted configs and servers. Read the <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md#trust-boundary">trust boundary</a> and <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/SECURITY.md">security policy</a>.</p>
+            </details>
+            <details>
+              <summary>Why did the first start time out?</summary>
+              <p>A cold download may exceed the host’s deadline. Run <code>sleepy-mcp doctor -- COMMAND</code> once with your trusted server command to warm it, or raise the host’s startup timeout and <code>--start-timeout</code>.</p>
+            </details>
+            <details>
+              <summary>Where does server output go?</summary>
+              <p>Server stderr reaches the host’s MCP log. Failures shown to the model use fixed text. The optional <code>--stderr-tail</code> adds the last 600 characters, which can contain secrets. Use <code>--verbose</code> to log server starts and stops.</p>
+            </details>
+            <details>
+              <summary>What about HTTP or SSE servers?</summary>
+              <p>sleepy-mcp speaks stdio only. Remote entries stay untouched. Use a trusted stdio bridge such as <code>mcp-remote</code> for remote servers.</p>
+            </details>
+            <details>
+              <summary>Are there limits on config edits?</summary>
+              <p>The rewriter handles JSON and simple Codex TOML. It reindents changed JSON files. Edit YAML, JSONC and complex TOML by hand. An in-place edit saves a private backup beside the config first.</p>
+            </details>
+            <details>
+              <summary>Which platforms have been tested?</summary>
+              <p>Linux x86-64 was tested end to end. The Linux ARM64 build was cross-compiled only. Earlier builds ran on macOS, but release-preparation fixes still need a native rerun. Windows is experimental, with no file locks or native runtime tests.</p>
+            </details>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="favicon.svg" width="30" height="27" alt="">sleepy-mcp</a>
+    <nav aria-label="Project">
+      <a href="https://github.com/jhammond045/sleepy-mcp">GitHub</a>
+      <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/docs/USAGE.md">Usage docs</a>
+      <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/LICENSE">MIT license</a>
+    </nav>
+  </footer>
+</body>
+</html>

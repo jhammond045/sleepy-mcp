@@ -1,0 +1,125 @@
+# Tag builds: a v* tag whose version matches both launchers and passes the tests natively on Linux
+# and macOS builds five executables and a SHA256SUMS manifest as workflow artifacts. Nothing is
+# published, signed or released here, and no job has a write permission or a secret: the maintainer
+# downloads the artifacts, checks them and creates the GitHub release (see docs/RELEASING.md).
+# Before adding any publishing step: protect v* tags, sign or attest the manifest (or each binary)
+# against repository, commit and workflow identity, and keep the publishing permission in its own job.
+# Actions are pinned to commit SHAs (see ci.yml for how they were resolved and how to update them).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+env:
+  RUST_TOOLCHAIN: 1.100.1
+jobs:
+  # A tag builds nothing until its version matches both launchers and the tests pass natively.
+  verify:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      SLEEPY_MCP_BIN: ${{ github.workspace }}/target/release/sleepy-mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Tag matches the Rust and Python versions
+        run: |
+          set -euo pipefail
+          want="${GITHUB_REF_NAME#v}"
+          rust="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          python="$(python3 python/sleepy_mcp.py --version | awk '{print $NF}')"
+          echo "tag $want, Cargo.toml $rust, python launcher $python"
+          test "$want" = "$rust"
+          test "$want" = "$python"
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: SLEEPY_MCP_BIN='' python3 tests/test_conformance.py
+      - run: SLEEPY_MCP_BIN='' python3 tests/test_protocol.py
+      - run: SLEEPY_MCP_BIN='' python3 tests/test_security.py
+      - run: python3 tests/test_conformance.py
+      - run: python3 tests/test_protocol.py
+      - run: python3 tests/test_security.py
+      - run: python3 tests/differential.py
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: windows-latest # experimental: built, not tested natively
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked --target "$TARGET"
+      - name: Stage executable and license
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ext=""
+          if [[ "$TARGET" == *windows* ]]; then ext=.exe; fi
+          cp "target/$TARGET/release/sleepy-mcp$ext" "dist/sleepy-mcp-$TARGET$ext"
+          cp LICENSE dist/LICENSE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sleepy-mcp-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+  # Checksums come from a separate job over the downloaded artifacts, not from the jobs that built
+  # them. This is not a signature: an attacker able to replace artifacts in this run could still
+  # replace the manifest.
+  manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sleepy-mcp-*
+          path: dist
+      - name: SHA-256 manifest
+        run: |
+          set -euo pipefail
+          find dist -type f -name 'sleepy-mcp-*' | sort | while read -r f; do
+            (cd "$(dirname "$f")" && sha256sum "$(basename "$f")")
+          done > SHA256SUMS
+          cat SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SHA256SUMS
+          path: SHA256SUMS
+          if-no-files-found: error

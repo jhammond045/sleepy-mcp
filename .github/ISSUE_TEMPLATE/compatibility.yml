@@ -1,0 +1,60 @@
+name: Compatibility report
+description: Tell us how sleepy-mcp works (or does not) with a client or server we have not tested.
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Reports for untested clients (Claude Desktop, Cursor, Windsurf, VS Code, Zed, Cline, Roo, Continue, ...) and unusual servers are especially useful, whether it worked or not.
+
+        **Do not paste secrets.** `doctor` output and logs can include server names, paths, tool descriptions and error text. Replace tokens, API keys, account names and anything private with placeholders before submitting.
+  - type: input
+    id: client
+    attributes:
+      label: Client (host) and version
+      placeholder: Cursor 3.2.1
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: MCP server, version and how it is launched
+      placeholder: "mcp-server-time 2026.12.5 via uvx"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: sleepy-mcp version, launcher and operating system
+      placeholder: sleepy-mcp 0.3.0, Rust binary, macOS 27.2 arm64
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works, and later sessions do not start the server until a tool is called
+        - Works, but the server starts in every session
+        - Partly works (some tools, prompts or resources missing or wrong)
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `sleepy-mcp doctor -- <your server command>` (redacted)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: The wrapped config entry (redacted)
+      description: The entry as `sleepy-mcp wrap` wrote it, with secrets in `env` replaced by placeholders.
+      render: json
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: How you checked whether the server started (for example `--verbose` lines in the host's MCP log), and any errors the client showed.

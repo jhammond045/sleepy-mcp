@@ -1,0 +1,149 @@
+{
+  "dual": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized tools/list tools/call",
+        "cold": "initialize notifications/initialized tools/list",
+        "warm": "initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "1.10.0"
+    }
+  ],
+  "everything": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized tools/list tools/call tools/list",
+        "cold": "initialize notifications/initialized tools/list tools/list",
+        "warm": "initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "1.10.0"
+    }
+  ],
+  "legacy": [
+    {
+      "acks": [
+        0,
+        0,
+        0
+      ],
+      "echo": true,
+      "era": [
+        "legacy",
+        "legacy",
+        "legacy"
+      ],
+      "errors": [],
+      "methods": {
+        "call": "initialize notifications/initialized tools/list tools/call",
+        "cold": "initialize notifications/initialized tools/list",
+        "warm": "initialize notifications/initialized tools/list"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        1,
+        0,
+        1
+      ],
+      "version": "1.10.0"
+    }
+  ],
+  "modern": [
+    {
+      "acks": [
+        1,
+        1,
+        1
+      ],
+      "echo": true,
+      "era": [
+        "2026",
+        "2026",
+        "2026"
+      ],
+      "errors": [
+        "cold: starts 2 (expected 1)"
+      ],
+      "methods": {
+        "call": "initialize server/discover tools/list subscriptions/listen tools/call notifications/cancelled",
+        "cold": "initialize server/discover tools/list subscriptions/listen notifications/cancelled",
+        "warm": "initialize server/discover tools/list subscriptions/listen notifications/cancelled"
+      },
+      "profile_churn": false,
+      "profiles": [
+        [
+          "capabilities",
+          "clientInfo",
+          "protocolVersion"
+        ],
+        [
+          "clientCapabilities",
+          "clientInfo",
+          "protocolVersion"
+        ]
+      ],
+      "starts": [
+        2,
+        0,
+        1
+      ],
+      "version": "1.10.0"
+    }
+  ]
+}
