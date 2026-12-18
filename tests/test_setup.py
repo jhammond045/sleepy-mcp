@@ -418,9 +418,13 @@ class Setup(Base):
         # dispatch on argv[0] (uutils, as on newer Ubuntu) refuse an unknown name and exit at once.
         realbin = self.root / "realbin"
         realbin.mkdir()
-        (realbin / "gemini").symlink_to(sys.executable)
-        child = subprocess.Popen([str(realbin / "gemini"), "-c", "import time; time.sleep(120)"],
-                                 start_new_session=True)
+        if sys.platform == "darwin":  # BSD sleep ignores its name; a venv or toolcache python may re-exec
+            (realbin / "gemini").symlink_to(shutil.which("sleep"))
+            argv = [str(realbin / "gemini"), "120"]
+        else:
+            (realbin / "gemini").symlink_to(sys.executable)
+            argv = [str(realbin / "gemini"), "-c", "import time; time.sleep(120)"]
+        child = subprocess.Popen(argv, start_new_session=True)
         self.addCleanup(child.wait)
         self.addCleanup(child.kill)
         self.write(".claude.json", {"mcpServers": {"good": self.server("starts")}})
