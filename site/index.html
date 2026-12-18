@@ -517,12 +517,10 @@ SLEEPY_MCP_VERIFY=require sh install.sh</code></pre>
             <a href="#install">Back to the installer <span aria-hidden="true">↑</span></a>
           </div>
           <dl>
-            <!-- npm-pending: restore once sleepy-mcp is published to npm
             <dt>npm · Node 18+ for the npm command only</dt>
             <dd>Close other sessions first. Run <code>npx sleepy-mcp setup</code>, or use <code>npm install -g sleepy-mcp</code> followed by <code>sleepy-mcp setup</code>.</dd>
             <dd>On first run, the launcher checks the checksum and copies the binary from your <code>@jhammond045/sleepy-mcp-*</code> platform package to <code>~/.local/bin/sleepy-mcp</code>. It’s the same file <code>install.sh</code> installs. There are no install scripts. Setup points clients at that native copy. Never put <code>npx sleepy-mcp</code> in client configs. That would start Node for every proxy in every session.</dd>
             <dd>Update with <code>npx sleepy-mcp@latest --version</code>. To remove it, run <code>sleepy-mcp unwrap --all</code>, delete the native copy and run <code>npm uninstall -g sleepy-mcp</code> if you installed it globally.</dd>
-            -->
             <dt>Build from source with Rust 1.85+</dt><dd>Clone the <a href="https://github.com/jhammond045/sleepy-mcp">repository</a> and run <code>cargo install --locked --path .</code> in it.</dd>
             <dt>Prebuilt binaries</dt><dd>Download a Linux or macOS binary and its <code>.sigstore.json</code> bundle along with <code>SHA256SUMS</code> from <a href="https://github.com/jhammond045/sleepy-mcp/releases">GitHub Releases</a>.</dd>
             <dt>Python 3.8+ fallback</dt><dd>Save <a href="https://github.com/jhammond045/sleepy-mcp/blob/main/python/sleepy_mcp.py">the single-file script</a> and use <code>python3 sleepy_mcp.py</code> in place of <code>sleepy-mcp</code>. It uses only the standard library and takes more time and memory.</dd>
