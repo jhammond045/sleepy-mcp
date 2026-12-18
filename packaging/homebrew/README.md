@@ -1,8 +1,9 @@
 # Homebrew formula (template)
 
-`sleepy-mcp.rb` is a formula template for a Homebrew tap. Nothing is published: no tap exists
-yet, and the formula is not in homebrew-core. The crate's `include` list keeps this directory out
-of the crates.io package.
+`sleepy-mcp.rb` is the template for the formula in the `jhammond045/homebrew-tap` tap
+(`brew install jhammond045/tap/sleepy-mcp`). It is not in homebrew-core. The crate's `include`
+list keeps this directory out of the crates.io package. The published formula has no `version`
+line (Homebrew reads it from the URL) and a two-line header comment instead of this template's.
 
 The formula installs the release's prebuilt executable as is: the same files `install.sh` and
 `cargo binstall` download (`sleepy-mcp-<target>`, no archive). It picks the file with

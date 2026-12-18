@@ -101,6 +101,17 @@ Update with `npx sleepy-mcp@latest --version`. To remove it, run `sleepy-mcp unw
 </details>
 
 <details>
+<summary>Install with Homebrew</summary>
+
+```sh
+brew install jhammond045/tap/sleepy-mcp
+```
+
+Homebrew checks the SHA-256 in the formula but not the signature. Run `sleepy-mcp setup` afterwards; if your configs should keep working across `brew upgrade`, use the stable path `sleepy-mcp setup --launcher $(brew --prefix)/opt/sleepy-mcp/bin/sleepy-mcp`. Run `sleepy-mcp unwrap --all` before `brew uninstall`.
+
+</details>
+
+<details>
 <summary>Install with Cargo or use Python</summary>
 
 **Cargo**

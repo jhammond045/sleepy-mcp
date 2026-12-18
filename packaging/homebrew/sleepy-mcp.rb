@@ -4,7 +4,6 @@
 class SleepyMcp < Formula
   desc "Stdio MCP proxy that keeps servers asleep until an agent needs them"
   homepage "https://github.com/jhammond045/sleepy-mcp"
-  version "@VERSION@"
   license "MIT"
 
   on_macos do
