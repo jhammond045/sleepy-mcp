@@ -63,9 +63,10 @@ with tempfile.TemporaryDirectory() as tmp:
             for i in range(100):
                 s.send(request(i, "echo"))
             assert {s.recv()["id"] for _ in range(100)} == set(range(100))
-        b = metrics(s.p.pid)
+        b = settled(s.p.pid, Path(tmp) / "cache")
         if a:
-            assert a[:2] == b[:2] and b[2] < a[2] + 8192, (a, b)
+            # Growth is the leak; a drop means the first sample caught a short-lived descriptor.
+            assert b[0] <= a[0] and b[1] <= a[1] and b[2] < a[2] + 8192, (a, b)
             print("PASS 300 startup requests, 3000 calls (fds, threads, RSS KiB)", a, b)
         else:
             print("PASS 300 startup requests, 3000 calls")
