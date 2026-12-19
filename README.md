@@ -4,7 +4,7 @@
 
 Your MCP servers nap until an agent actually needs them.
 
-[Quickstart](#quickstart) · [Memory and startup time](#memory-and-startup-time) · [Agents and subagents](#agents-and-subagents) · [Supported clients](#supported-clients)
+[Quickstart](#quickstart) · [Memory and startup time](#memory-and-startup-time) · [Agents and subagents](#agents-and-subagents) · [Supported clients](#supported-clients) · [Stale cache?](#is-the-cache-stale-after-i-upgrade-a-server)
 
 An agent session normally starts a copy of every configured stdio [MCP](https://modelcontextprotocol.io/) server just to find out what tools are available. A subagent with its own session does the same. Those copies stay in memory even if nobody calls a tool.
 
@@ -184,13 +184,65 @@ Antigravity CLI succeeds Gemini CLI. It normally starts every configured server 
 
 See the [SDK and server tests](docs/COMPATIBILITY.md#servers-and-clients) for protocol revisions 2024-11-05 to 2026-07-28. Tried another client? Please open a [compatibility report](https://github.com/jhammond045/sleepy-mcp/issues/new/choose).
 
+## Is the cache stale after I upgrade a server?
+
+It can be, until something refreshes it. Calls and reads always go to the real server, so a stale listing never runs old code. It can offer a tool that no longer exists (the call then fails) or hide a new one.
+
+**What the cache key covers.** Each cached handshake and listing is stored under a SHA-256 hash of:
+
+* the server's name (`--name`) and its resolved command and arguments
+* the executable's size and modification time, plus a content digest if it's at most 1 MiB, and the same for the script an interpreter such as `python` or `node` runs
+* the working directory
+* explicit environment (`--env K=V`, a manifest's `env`) and the variables named with `--cache-key-env`. `wrap` names every variable in the entry's `env`. Their values go into the hash only and are never written to the cache.
+* the client profile, which includes the protocol era: the host's `initialize` params, or the `_meta` of its 2026-era requests. `clientInfo.version` is left out on purpose, so a host update keeps the cache.
+
+**What it can't see.**
+
+* Code loaded at run time: the package `npx` or `uvx` resolves, or the modules a script imports. The key sees `npx` itself, not the package version. Pin one (`pkg@1.2.3`) and an upgrade becomes a change to the command.
+* Ambient credentials: a token file, a keychain or browser login, a default cloud profile, an inherited variable you didn't name.
+* Tools that change upstream with no change to the command, such as a remote service behind `mcp-remote` or a server that reads its own config file.
+
+**When an entry is replaced.** Each cached answer expires 7 days after it was fetched (`--cache-ttl SEC`). A key change selects a new entry, so the next session starts the server once. Whenever the server starts, sleepy-mcp lists it again and saves the answer. If a listing changed, the host gets `list_changed`: a 2026-era host on its listen stream, a legacy host if the server advertises `listChanged`. The handshake the host got at session start stays as it was until the next session. A server you only list and never call keeps its cached list until it expires or you refresh it.
+
+| To | Do this |
+| --- | --- |
+| Refresh one server | `sleepy-mcp forget NAME` (the `--name` in the wrapped entry). Its next session starts it once. |
+| Refresh every server | `sleepy-mcp forget` with no name |
+| Skip cache reads for one session | Add `--refresh` before `--` in the entry, start a session, then remove it. That session still saves what it fetches. |
+| Never cache a server | Add `--no-cache` or `--cache-ttl 0` to its entry |
+| See what is cached | `sleepy-mcp status` shows each wrapped server's newest record as fresh or expired, with its age and counts. It doesn't check that the record matches the current command. |
+
+## What happens on the first call after the server was asleep?
+
+The host's request waits while sleepy-mcp starts the server. Nothing is sent to the host meanwhile. sleepy-mcp sends the server the host's own `initialize` params and `notifications/initialized`, then forwards the waiting requests in order. A 2026-era host has no handshake, so its requests go straight to the new process. With a mock server that took 3 s to start, two calls sent while it slept were both answered after 3.1 s by one process. Real servers took 0.9 to 1.6 s (medians) on our test machine ([cold-start cost by server type](docs/USAGE.md#cold-start-cost-by-server-type)).
+
+* **If the start fails.** `--start-timeout SEC` (120 by default) bounds the `initialize` handshake. Every waiting request then fails with fixed text, such as `MCP server initialize timed out. Increase --start-timeout for a cold install or run warm` or `MCP server exited before answering`. A tool call gets it as an `isError` result, other requests as JSON-RPC error `-32000`. The server's stderr is in the host's MCP log. `--stderr-tail` adds its last 600 characters to the message. Nothing is retried. A 2026-era tool call has no handshake to wait for, so only `--call-timeout SEC` (off by default) limits it, and that includes the start.
+* **Requests in flight.** Requests that arrive during the start wait behind it. If the host cancels one, it's dropped and the start goes on.
+* **Servers that keep state** (browsers, REPLs, anything with a session) work as they do without sleepy-mcp: one process per host session, started later. State is lost only if the process stops mid-session, after an idle stop or a crash. The next successful legacy tool result then carries a one-time note, `[sleepy-mcp] The MCP server stopped after idle and was restarted. In-memory state was reset.` (`exited and was restarted` after a crash), unless `--stateless` is set.
+* **Servers that need credentials at startup.** Variables from the entry's `env` reach the server as before, and `wrap` keys the cache on them with `--cache-key-env`. OAuth, a keychain, a token file or a login runs when the server starts, so at the first call instead of at session start. A login that needs a person holds that call until it's done or a timeout fires. We haven't tested a real login. With a warm cache, an expired token that stops the server from starting shows up as a failed first call, not at session start. The cache can't see which account such a login picks ([ambient credentials](docs/KNOWN-LIMITATIONS.md#the-cache-key-cannot-see-ambient-credentials)).
+* **Host tool-call timeouts shorter than a start.** The host gives up and reports its own timeout. sleepy-mcp keeps starting the server, so a retry finds it ready or nearly ready. In our test, a host that cancelled after 1 s of a 3 s start got its retry answered 2 s later, with one start. To avoid that first failure, warm `npx` or `uvx` downloads with `sleepy-mcp doctor`, or raise the host's tool timeout.
+
+### Do idle servers get shut down again after being woken?
+
+Not by default. Once woken, a server stays up until the host session ends, as it would without sleepy-mcp. `--idle-stop SEC` (manifest key `idle_stop_sec`, default 0 for off) stops it after SEC seconds with no message in either direction. Host pings count as messages. An open request, a server request the host hasn't answered, or a successful legacy `resources/subscribe` holds it up. An acknowledged 2026 `subscriptions/listen` stream does not. The next request that needs the server starts it again. That drops its in-memory state and adds the note above to the next legacy tool result unless `--stateless` is set. Leave idle stop off for browsers, REPLs, tasks and servers that push updates. In our test with `--idle-stop 2`, the mock server was gone 3.5 s after the last call, and the next call started a new process and got its answer in under 0.2 s.
+
+### If the server crashes mid-session
+
+sleepy-mcp doesn't restart it right away. The next request that needs the server starts a fresh one. We checked this with both launchers by sending SIGKILL to the real server process under the proxy.
+
+* **A request in flight** got its answer within 10 ms: an `isError` result `MCP server exited before answering` for a tool call, JSON-RPC error `-32000` for anything else. If the server wrote to stderr, the text adds a pointer to the host's MCP log. A write to a server that had closed its input failed the same way after 0.25 s, with `MCP server upstream write failed or queue full`. The proxy kept running and printed no error of its own.
+* **While the server is down,** cached listings are still served without a start.
+* **The next request** started a new process and was answered in under 0.1 s. A legacy session first replays the host's `initialize` params, `notifications/initialized` and successful `resources/subscribe` requests. A 2026-era session reopens its `subscriptions/listen` streams, and the host sees no second acknowledgement.
+* **What is lost.** All in-memory state, as with an idle stop. The next successful legacy tool result carries `[sleepy-mcp] The MCP server exited and was restarted. In-memory state was reset.` unless `--stateless` is set. 2026-era results get no note. A request the dead server had sent to the host, such as `roots/list`, is dropped, so a late answer goes nowhere.
+* **Limits.** A server that fails before answering anything backs off from its second failure in a row: 1 s, then 2, 4 and so on up to 30 s. Requests meanwhile fail at once with `MCP server keeps failing to start; sleepy-mcp waits a few seconds before the next attempt`. The count is per host session. A server that starts fine and then crashes on every call has no limit. Each request restarts it once, and nothing is retried.
+
 ## FAQ
 
 **Does it cache tool results?** No. Calls and reads always go to the real server. The cache can serve an older listing until it refreshes.
 
-**When does the server start?** A tool call, a prompt or resource read, a cursor page, a cache miss or a notification can start it. `--verbose` (or `SLEEPY_MCP_LOG=1`) logs each start and stop to the host's MCP log. `--idle-stop SEC` stops it again after a quiet period (off by default; leave it off for browsers, REPLs and servers that push updates).
+**When does the server start?** A tool call, a prompt or resource read, a cursor page, a cache miss or a notification can start it. `--verbose` (or `SLEEPY_MCP_LOG=1`) logs each start and stop to the host's MCP log. [Idle stop](#do-idle-servers-get-shut-down-again-after-being-woken) can stop it again. It's off by default.
 
-**My tools look stale after an update.** Run `sleepy-mcp forget NAME` (the `--name` in the wrapped entry), or start one session with `--refresh`. The cache key follows the command, the executable and an interpreter's script, but not packages that `npx` or `uvx` resolve. Entries expire after 7 days (`--cache-ttl`).
+**My tools look stale after an update.** Run `sleepy-mcp forget NAME`. See [Is the cache stale after I upgrade a server?](#is-the-cache-stale-after-i-upgrade-a-server)
 
 **I use several accounts or tokens with one server.** `wrap` adds `--cache-key-env` for every variable in the entry's `env`, so changing a token there selects a new cache entry. Credentials sleepy-mcp cannot see (a token file, a keychain, a default cloud profile) need `--cache-key-env`, an explicit `--env`, or `--no-cache`. See [known limitations](docs/KNOWN-LIMITATIONS.md#the-cache-key-cannot-see-ambient-credentials).
 
@@ -220,7 +272,7 @@ The short version; details and workarounds are in [docs/KNOWN-LIMITATIONS.md](do
 
 ## Documentation
 
-* [Usage reference](docs/USAGE.md): `setup`, `status` and `unwrap --all`, client configs, `wrap`/`unwrap`, request handling, cache, idle stop, manifests.
+* [Usage reference](docs/USAGE.md): `setup`, `status` and `unwrap --all`, client configs, `wrap`/`unwrap`, request handling, cache, idle stop, cold-start cost, manifests.
 * [Known limitations](docs/KNOWN-LIMITATIONS.md) and [compatibility evidence](docs/COMPATIBILITY.md).
 * [Design](docs/DESIGN.md), [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md).
 * [Distribution](docs/DISTRIBUTION.md), [releasing](docs/RELEASING.md), [changelog](CHANGELOG.md).

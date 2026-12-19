@@ -1,6 +1,6 @@
 # Using sleepy-mcp
 
-The reference for everything the [README](../README.md) only summarizes: setting up client configs, client configurations, rewriting configs, how each kind of request is handled, the cache, idle stop, manifests and the trust boundary. Known gaps are in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md).
+The reference for everything the [README](../README.md) only summarizes: setting up client configs, client configurations, rewriting configs, how each kind of request is handled, the cache, idle stop, manifests, cold-start cost and the trust boundary. Known gaps are in [KNOWN-LIMITATIONS.md](KNOWN-LIMITATIONS.md).
 
 ## Ask your agent to install sleepy-mcp
 
@@ -231,15 +231,18 @@ sleepy-mcp wrap ~/.codex/config.toml --in-place
 | Roots, sampling, elicitation, progress and cancellations | Relayed in both directions, translating request and subscription IDs as needed. Server pings are answered locally. |
 | Failure or timeout | A failed tool call gets an `isError` result. Other local failures use JSON-RPC errors with fixed text such as `MCP server exited before answering`: no server name and no server output unless `--stderr-tail` is set. Upstream errors retain their codes and data. When a start fails before the server answered anything and the host's opening versioned `server/discover` is still unanswered (no handshake or other 2026-era traffic yet), that probe gets `-32601` (`MCP server did not start (initialize reports why)`), so a discover-first host (Claude Code, Codex, Antigravity CLI) sends `initialize` and reports that failure with its message. Codex otherwise shows only `discover and legacy initialize both failed`. Nothing about the server's era is recorded. Calls are never retried automatically. A server that fails to start twice in a row is not launched again for 1 s, then 2, 4, … up to 30 s. |
 
+**Waiting for a start.** A request that needs the server waits while it starts. Nothing is sent to the host meanwhile. In a legacy session, sleepy-mcp first sends the server the host's own `initialize` params, bounded by `--start-timeout` (120 s), and forwards the waiting requests once it answers. `--call-timeout` counts from that forward. A 2026-era session has no handshake. Its requests go to the new process at once. `server/discover` is bounded by `--start-timeout`, any other request only by `--call-timeout` (unlimited by default), which then includes the start. The wait holds at most 4096 requests and 64 MiB. A request the host cancels while it waits is dropped, and the start goes on. A start that takes longer than `--start-timeout` also removes the cached handshake or discovery answer, so the next session starts the server right away. What this means for stateful servers, credentials and host timeouts is in the [README](../README.md#what-happens-on-the-first-call-after-the-server-was-asleep).
+
 ## Cache, idle stop and configuration
 
 `--cache-ttl SEC` defaults to 604800 seconds. `--no-cache` or a zero TTL disables persistent caching, and forgets in-memory listings whenever the server stops. `--refresh` bypasses disk reads and updates entries. Disk failure falls back to live service. Use `--cache-key-env VAR` repeatedly for inherited variables that affect listings. Explicit `--env K=V` and manifest environment overrides already participate.
 
 The key also covers:
-* the resolved command and arguments;
-* the executable's identity, and for an interpreter, its script's: size, modification time and, up to 1 MiB, a content digest;
-* the working directory;
-* the request profile.
+* the server's name (`--name`, the manifest name, or one derived from the command)
+* the resolved command and arguments
+* the executable's identity, and for an interpreter, its script's: size, modification time and, up to 1 MiB, a content digest
+* the working directory
+* the request profile
 
 The profile is the client's initialize params minus `clientInfo.version`, so host updates keep the cache. For a 2026-era request it is the whole `_meta` minus a progress token and the client's version. Cache files from 0.2 and earlier 0.3 drafts are ignored.
 
@@ -253,6 +256,10 @@ If such a credential changes the account, a cached tool or prompt listing from t
 * **Account-selecting environment variables.** Name each one with `--cache-key-env` (`wrap` does this for every variable in the host config's `env`).
 * **File- or login-selected accounts.** Point the server at an explicit file or profile through `--env`, so the choice is part of the key. Otherwise use `--no-cache` for that server.
 * **Switching accounts by hand.** Run `sleepy-mcp forget NAME` after switching.
+
+The key can't see code loaded at run time either: the package `npx` or `uvx` resolves, or the modules a script imports. Nor can it see tools that change upstream with no change to the command (a remote service behind a bridge, a config file the server reads). Pin package versions in the command, or refresh by hand after an upgrade. The [README](../README.md#is-the-cache-stale-after-i-upgrade-a-server) lists the ways to force a refresh.
+
+**Refresh after a start.** Every start fetches listings again and saves them, so the next session sees a change. In a legacy session that is every listing the server advertises. A changed one is announced with `notifications/{tools,prompts,resources}/list_changed` if the server's new handshake advertises `listChanged`. In a 2026-era session it is what the host was served from the cache, announced on each listen stream whose filter covers the change. The handshake a host got at session start is not replaced while that session runs. A session that never starts the server serves the cached copy until it expires.
 
 **A slow first launch can select legacy.** If the host sends `initialize` before its first discovery reply and then uses a legacy listing, the next matching probe gets a local `-32601`. This lets that host reuse the legacy catalog it actually fetched. Other client profiles can still use modern discovery. The two catalogs can contain different tools. To negotiate again, use `--refresh`, run `forget`, or let the cache expire.
 
@@ -268,7 +275,7 @@ sleepy-mcp forget time
 * **Ownership and mode.** It must be owned by you and accessible only to you (0700). A symlinked directory, or one with any group or other permission, is refused rather than repaired.
 * **Sweep.** A sweep keeps it under 2048 files and 256 MiB, removing the least recently written files first. It also removes expired entries and files of servers unused for 30 days.
 
-`--idle-stop SEC` defaults to zero (off). Open requests, reverse requests and successful legacy `resources/subscribe` subscriptions prevent an idle stop. An acknowledged 2026 `subscriptions/listen` stream does not. It is parked while the server is stopped and opened again on the next start. Changes that happen while the server is stopped are not pushed. After the next start, sleepy-mcp fetches again whatever the host was served from the cache and sends `list_changed` on the host's stream if a listing differs. An idle or crash restart drops in-memory state. The first subsequent legacy tool result with a content array gets a one-time note unless `--stateless` is set. Logging level and subscriptions are replayed best effort. Leave idle stop off for browsers, REPLs, tasks and servers that push updates.
+`--idle-stop SEC` defaults to zero (off), so once started a server runs until the host session ends. With idle stop set, the quiet period restarts with every message in either direction, including host pings and server notifications. A stop closes the server's input, and on POSIX sends SIGTERM to its process group after 2 s and SIGKILL 3 s later. Open requests, reverse requests and successful legacy `resources/subscribe` subscriptions prevent an idle stop. An acknowledged 2026 `subscriptions/listen` stream does not. It is parked while the server is stopped and opened again on the next start. Changes that happen while the server is stopped are not pushed. The next start fetches listings again, as described under *Refresh after a start* above. An idle or crash restart drops in-memory state. A server that crashed is started again only by the next request that needs it ([details](../README.md#if-the-server-crashes-mid-session)). The first subsequent legacy tool result with a content array gets a one-time note unless `--stateless` is set. Logging level and subscriptions are replayed best effort. Leave idle stop off for browsers, REPLs, tasks and servers that push updates.
 
 A manifest can use `servers` or `mcpServers` with either `run` or `command` plus `args`.
 
@@ -293,6 +300,24 @@ Run `sleepy-mcp --config servers.json time`.
 * **Fallback.** It is for a missing executable.
 * **Placeholders.** `{{HERE}}`, `{{HOME}}` and `{{LIB}}` expand in manifest paths, argv and env. `SLEEPY_MCP_LIB` sets the library directory.
 * **Overrides.** Use `--cwd DIR` or repeated `--env KEY=VALUE`.
+
+## Cold-start cost by server type
+
+With a warm sleepy-mcp cache, a session lists tools without the server, and the first tool call pays for the start. These are medians of five runs, with the range in parentheses, from the [benchmark](../benchmarks/results.md). It ran on one Linux x86-64 machine (8 CPUs, 15.5 GiB RAM) on 2026-12-18 with warm npm and uv package caches. The machine was busy (load average about 7). It used sleepy-mcp 0.3.0 (glibc), Node 26.13.1, npm 12.2.3, uv 0.13.12 and a client speaking the 2025-06-18 handshake.
+
+| Server, as launched | Direct: spawn to tool list (s) | Through sleepy-mcp: first `tools/call` (s) | Idle, sleepy-mcp only (MiB PSS) | Tree after the call (MiB PSS) |
+| --- | ---: | ---: | ---: | ---: |
+| Everything 2.5.0, `npx -y` | 1.06 | 1.19 (1.07-7.27) | 1.58 | 129.3 |
+| Filesystem 2.5.0, `npx -y` | 1.01 | 1.02 (1.00-3.05) | 1.48 | 131.3 |
+| Memory 2.2.4, `npx -y` | 0.95 | 0.93 (0.93-2.13) | 1.47 | 121.5 |
+| Playwright MCP 1.67 alpha, `npx -y` | 1.20 | 1.55 (1.51-1.55) | 1.55 | 169.8 |
+| Chrome DevTools MCP 1.17.0, `npx -y` | 1.16 | 1.56 (1.50-6.88) | 1.68 | 187.7 |
+| mcp-server-time 2026.12.18, `uvx` | 1.06 | 1.28 (1.02-4.84) | 1.32 | 106.7 |
+| `mcp-remote` bridge to a local mock HTTP server, `npx -y` | 1.19 | 1.24 (1.17-1.56) | 1.25 | 145.2 |
+
+The call time covers starting the server, its handshake and one cheap tool. The Playwright call was `browser_close` with no page open, and the Chrome DevTools call had invalid arguments on purpose, so neither opened a browser. In direct runs, opening one blank headless Playwright tab on a running server took another 0.37 s (0.30-2.58) and grew its tree to 486 MiB PSS. The bridge talked to a mock over loopback, with no login.
+
+Heavier servers can take much longer: a browser server that launches a real Chrome, anything that downloads on first run, and `npx` or `uvx` with a cold package cache. The first call after a cache-cold `npx` is dominated by the download, not by sleepy-mcp. Those cases are unmeasured, as are servers in containers, smaller machines and macOS. Run `sleepy-mcp doctor -- COMMAND` to time a start on your own machine.
 
 ## Trust boundary
 

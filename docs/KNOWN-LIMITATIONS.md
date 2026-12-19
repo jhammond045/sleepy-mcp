@@ -28,7 +28,7 @@ The key covers the resolved command and arguments, the executable (and an interp
 ### Smaller cache gaps
 
 * **`ruby -C DIR script.rb`.** The identity resolves a relative script against the original working directory, not `DIR`, so a replaced script is not noticed until `--refresh`, `forget` or expiry. Use an absolute script path or `--cwd DIR`.
-* **Only an interpreter's script is in the identity.** Modules loaded by option (`--require`, `-r`, `-I`), resolved packages and scripts behind `npx`, `uvx` or a wrapper are not. A package-manager update therefore needs `forget` or `--refresh` (see the FAQ in the README).
+* **Only an interpreter's script is in the identity.** Modules loaded by option (`--require`, `-r`, `-I`), resolved packages and scripts behind `npx`, `uvx` or a wrapper are not. A package-manager update therefore needs `forget` or `--refresh` (see [Is the cache stale after I upgrade a server?](../README.md#is-the-cache-stale-after-i-upgrade-a-server)).
 * **Concurrent sessions do not coordinate invalidation.** A file-backed cache cannot tell an already-running session that another one refreshed a listing.
 
 ## Sessions under pressure

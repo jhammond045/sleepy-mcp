@@ -2,6 +2,10 @@
 
 All notable changes to sleepy-mcp. Versions follow [Semantic Versioning](https://semver.org/); before 1.0, a minor version may change behavior.
 
+## Unreleased
+
+- Docs: the README now says what the cache key covers and how to force a refresh, what happens on the first call after the server was asleep, whether idle servers stop again, and what happens when the server crashes mid-session. The usage guide adds a cold-start table from the benchmark.
+
 ## 0.3.1 — 2026-12-18
 
 ### Added
